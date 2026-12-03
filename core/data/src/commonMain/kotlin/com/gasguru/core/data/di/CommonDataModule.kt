@@ -45,6 +45,7 @@ fun commonDataModule() = module {
             offlineUserDataRepository = get(),
             favoriteStationDao = get(),
             priceAlertDao = get(),
+            applicationScope = get(named(KoinQualifiers.APPLICATION_SCOPE)),
         )
     }
 

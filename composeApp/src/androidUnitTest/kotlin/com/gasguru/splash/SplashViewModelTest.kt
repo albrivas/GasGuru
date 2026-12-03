@@ -20,6 +20,7 @@ import com.gasguru.core.testing.fakes.data.database.FakeUserDataDao
 import com.gasguru.core.testing.fakes.data.database.FakeVehicleDao
 import com.gasguru.core.testing.fakes.data.network.FakeRemoteDataSource
 import com.gasguru.core.testing.fakes.data.user.FakeUserDataRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -193,6 +194,7 @@ class SplashViewModelTest {
             offlineUserDataRepository = offlineUserDataRepository,
             favoriteStationDao = fakeFavoriteStationDao,
             priceAlertDao = fakePriceAlertDao,
+            applicationScope = CoroutineScope(context = Dispatchers.Main),
         )
 
         return SplashViewModel(

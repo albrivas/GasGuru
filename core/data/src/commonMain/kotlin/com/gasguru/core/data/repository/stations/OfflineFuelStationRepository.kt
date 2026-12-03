@@ -21,14 +21,15 @@ import com.gasguru.core.model.data.principalVehicle
 import com.gasguru.core.supabase.datasource.RemoteDataSource
 import com.gasguru.core.supabase.model.SupabaseFuelStation
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.cos
 
@@ -40,15 +41,19 @@ class OfflineFuelStationRepository(
     private val offlineUserDataRepository: UserDataRepository,
     private val favoriteStationDao: FavoriteStationDao,
     private val priceAlertDao: PriceAlertDao,
+    private val applicationScope: CoroutineScope,
 ) : FuelStationRepository {
 
-    override suspend fun addAllStations() = withContext(ioDispatcher) {
-        remoteDataSource.getListFuelStations().fold(ifLeft = {}, ifRight = { stations ->
-            fuelStationDao.insertFuelStation(
-                stations.map(SupabaseFuelStation::asEntity),
-            )
-            offlineUserDataRepository.updateLastUpdate()
-        })
+    // Runs in the application scope so the download survives the caller (e.g. a cleared ViewModel) being cancelled.
+    override suspend fun addAllStations() {
+        applicationScope.async(context = ioDispatcher) {
+            remoteDataSource.getListFuelStations().fold(ifLeft = {}, ifRight = { stations ->
+                fuelStationDao.insertFuelStation(
+                    stations.map(SupabaseFuelStation::asEntity),
+                )
+                offlineUserDataRepository.updateLastUpdate()
+            })
+        }.await()
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

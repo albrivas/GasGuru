@@ -450,6 +450,7 @@ class DetailStationViewModelTest : CoroutineTest() {
             offlineUserDataRepository = offlineUserDataRepository,
             favoriteStationDao = fakeFavoriteStationDao,
             priceAlertDao = fakePriceAlertDao,
+            applicationScope = kotlinx.coroutines.CoroutineScope(context = kotlinx.coroutines.Dispatchers.Main),
         )
 
         return DetailStationViewModel(
