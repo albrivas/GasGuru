@@ -1,11 +1,14 @@
 package com.gasguru.core.data.repository.stations
 
+import com.gasguru.core.analytics.AnalyticsHelper
 import com.gasguru.core.common.CommonUtils.isStationOpen
 import com.gasguru.core.common.distanceTo
+import com.gasguru.core.data.analytics.trackApiStationsFetchFailed
 import com.gasguru.core.data.mapper.asEntity
 import com.gasguru.core.data.mapper.calculateFuelPrices
 import com.gasguru.core.data.mapper.getPriceCategory
 import com.gasguru.core.data.repository.user.UserDataRepository
+import com.gasguru.core.data.util.NetworkMonitor
 import com.gasguru.core.database.dao.FavoriteStationDao
 import com.gasguru.core.database.dao.FuelStationDao
 import com.gasguru.core.database.dao.PriceAlertDao
@@ -19,6 +22,7 @@ import com.gasguru.core.model.data.MapBounds
 import com.gasguru.core.model.data.OpeningHours
 import com.gasguru.core.model.data.principalVehicle
 import com.gasguru.core.supabase.datasource.RemoteDataSource
+import com.gasguru.core.supabase.model.NetworkError
 import com.gasguru.core.supabase.model.SupabaseFuelStation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -43,20 +47,32 @@ class OfflineFuelStationRepository(
     private val offlineUserDataRepository: UserDataRepository,
     private val favoriteStationDao: FavoriteStationDao,
     private val priceAlertDao: PriceAlertDao,
+    private val networkMonitor: NetworkMonitor,
+    private val analyticsHelper: AnalyticsHelper,
 ) : FuelStationRepository {
 
     private val defaultScope = CoroutineScope(defaultDispatcher + SupervisorJob())
 
     override suspend fun addAllStations() {
         defaultScope.launch {
-            remoteDataSource.getListFuelStations().fold(ifLeft = {}, ifRight = { stations ->
-                fuelStationDao.insertFuelStation(
-                    stations.map(SupabaseFuelStation::asEntity),
-                )
-                offlineUserDataRepository.updateLastUpdate()
-            })
+            remoteDataSource.getListFuelStations().fold(
+                ifLeft = { networkError -> trackFetchFailureIfOnline(networkError = networkError) },
+                ifRight = { stations ->
+                    fuelStationDao.insertFuelStation(
+                        stations.map(SupabaseFuelStation::asEntity),
+                    )
+                    offlineUserDataRepository.updateLastUpdate()
+                },
+            )
 
             defaultScope.cancel()
+        }
+    }
+
+    // Failures without connectivity are expected and would hide real backend errors.
+    private suspend fun trackFetchFailureIfOnline(networkError: NetworkError) {
+        if (networkMonitor.isOnline.first()) {
+            analyticsHelper.trackApiStationsFetchFailed(exception = networkError.exception)
         }
     }
 
