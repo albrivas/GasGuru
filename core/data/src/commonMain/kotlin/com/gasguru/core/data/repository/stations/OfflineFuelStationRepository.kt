@@ -21,17 +21,14 @@ import com.gasguru.core.model.data.principalVehicle
 import com.gasguru.core.supabase.datasource.RemoteDataSource
 import com.gasguru.core.supabase.model.SupabaseFuelStation
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.cos
 
@@ -45,19 +42,13 @@ class OfflineFuelStationRepository(
     private val priceAlertDao: PriceAlertDao,
 ) : FuelStationRepository {
 
-    private val defaultScope = CoroutineScope(defaultDispatcher + SupervisorJob())
-
-    override suspend fun addAllStations() {
-        defaultScope.launch {
-            remoteDataSource.getListFuelStations().fold(ifLeft = {}, ifRight = { stations ->
-                fuelStationDao.insertFuelStation(
-                    stations.map(SupabaseFuelStation::asEntity),
-                )
-                offlineUserDataRepository.updateLastUpdate()
-            })
-
-            defaultScope.cancel()
-        }
+    override suspend fun addAllStations() = withContext(ioDispatcher) {
+        remoteDataSource.getListFuelStations().fold(ifLeft = {}, ifRight = { stations ->
+            fuelStationDao.insertFuelStation(
+                stations.map(SupabaseFuelStation::asEntity),
+            )
+            offlineUserDataRepository.updateLastUpdate()
+        })
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
