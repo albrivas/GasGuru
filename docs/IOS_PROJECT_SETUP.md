@@ -48,7 +48,7 @@ Esto es independiente de lo anterior: son requisitos que Apple exige en el **con
 
 Los tres SDKs de terceros usados en iOS están auditados así (verificado en código, no supuesto):
 
-- **Mixpanel**: solo eventos de interacción de producto (taps, pantallas, filtros). `trackAutomaticEvents: false` y no se llama a `identify()`/`people.set()`/`alias()` en ningún sitio → no vinculado a identidad.
+- **Mixpanel**: solo eventos de interacción de producto (taps, pantallas, filtros). `trackAutomaticEvents: true` (paridad con Android: `$ae_first_open`, `$ae_session`; no añade tipos de dato nuevos al manifest) y no se llama a `identify()`/`people.set()`/`alias()` en ningún sitio → no vinculado a identidad.
 - **OneSignal**: solo `pushSubscription.id` (anónimo, gestionado por OneSignal) + un tag booleano, usados para enrutar el push de alertas de precio. No se llama a `OneSignal.login()` en ningún sitio → no vinculado a identidad.
 - **Microsoft Clarity**: solo integrado en Android (`app/build.gradle.kts`), no existe en iOS/`composeApp`.
 - **Firebase Crashlytics**: pendiente de añadir la entrada `NSPrivacyCollectedDataTypeCrashData` (diagnósticos de crash, no vinculado a identidad) cuando la PR de Firebase iOS se mergee — ver [Firebase iOS](FIREBASE_IOS.md).

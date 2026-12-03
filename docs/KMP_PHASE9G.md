@@ -112,12 +112,17 @@ init() {
     analyticsHelper = LogAnalyticsHelperIos()
     #else
     let token = AnalyticsSecrets.shared.MIXPANEL_TOKEN
-    Mixpanel.initialize(options: MixpanelOptions(token: token, trackAutomaticEvents: false))
+    Mixpanel.initialize(options: MixpanelOptions(token: token, trackAutomaticEvents: true))
     analyticsHelper = MixpanelAnalyticsHelperIos()
     #endif
     KoinInitKt.doInitKoin(analyticsHelper: analyticsHelper)
 }
 ```
+
+### Paridad de sesión con Android (post-9G)
+
+- `MixpanelAnalyticsHelper.swift` inicializa con `trackAutomaticEvents: true` (igual que Android `MixpanelAPI.getInstance(..., true)`): se envían `$ae_first_open`, `$ae_session`, etc., base del informe de retención.
+- `app_opened` en iOS: `iOSApp.swift` llama a `IosBridge.trackAppOpened(fromNotification:)` en cold start (`"notification"` si `launchOptions[.remoteNotification]` no es nil, si no `"direct"`) y en `UIApplication.willEnterForegroundNotification` (`"direct"`). Se usa la notificación porque en apps con escenas no se invoca `applicationWillEnterForeground`.
 
 ---
 

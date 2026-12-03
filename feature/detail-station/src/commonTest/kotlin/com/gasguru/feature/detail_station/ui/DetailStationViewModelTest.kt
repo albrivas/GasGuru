@@ -35,9 +35,12 @@ import com.gasguru.core.testing.fakes.data.database.FakeVehicleDao
 import com.gasguru.core.testing.fakes.data.geocoder.FakeGeocoderAddress
 import com.gasguru.core.testing.fakes.data.location.FakeLocationTracker
 import com.gasguru.core.testing.fakes.data.maps.FakeStaticMapRepository
+import com.gasguru.core.testing.fakes.data.network.FakeNetworkMonitor
 import com.gasguru.core.testing.fakes.data.network.FakeRemoteDataSource
 import com.gasguru.core.testing.fakes.data.user.FakeUserDataRepository
 import com.gasguru.core.testing.fakes.data.vehicle.FakeVehicleRepository
+import com.gasguru.feature.detail_station.platform.MapsApp
+import com.gasguru.navigation.manager.DetailStationSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlin.test.BeforeTest
@@ -434,8 +437,54 @@ class DetailStationViewModelTest : CoroutineTest() {
         assertTrue(sharedEvents.first().extras.any { it.key == AnalyticsEvent.ParamKeys.STATION_BRAND })
     }
 
+    @Test
+    fun `GIVEN detail opened from a notification WHEN the station loads THEN STATION_DETAIL_VIEWED is logged with notification source`() = runTest {
+        fakeLocationTracker.setLastKnownLocation(testLocation())
+        fakeFuelStationDao.setStations(listOf(stationEntity(id = 10, price = 1.55)))
+        val fakeAnalyticsHelper = FakeAnalyticsHelper()
+        sut = createViewModel(
+            analyticsHelper = fakeAnalyticsHelper,
+            source = DetailStationSource.NOTIFICATION.analyticsValue,
+        )
+
+        advanceUntilIdle()
+
+        assertEquals("notification", fakeAnalyticsHelper.detailViewedSource())
+    }
+
+    @Test
+    fun `GIVEN no source in saved state WHEN the station loads THEN STATION_DETAIL_VIEWED falls back to map source`() = runTest {
+        fakeLocationTracker.setLastKnownLocation(testLocation())
+        fakeFuelStationDao.setStations(listOf(stationEntity(id = 10, price = 1.55)))
+        val fakeAnalyticsHelper = FakeAnalyticsHelper()
+        sut = createViewModel(analyticsHelper = fakeAnalyticsHelper, source = null)
+
+        advanceUntilIdle()
+
+        assertEquals("map", fakeAnalyticsHelper.detailViewedSource())
+    }
+
+    @Test
+    fun `GIVEN a station is loaded WHEN OpenNavigation event is sent THEN analytics logs STATION_NAVIGATION_OPENED with maps app`() = runTest {
+        fakeLocationTracker.setLastKnownLocation(testLocation())
+        fakeFuelStationDao.setStations(listOf(stationEntity(id = 10, price = 1.55)))
+        val fakeAnalyticsHelper = FakeAnalyticsHelper()
+        sut = createViewModel(analyticsHelper = fakeAnalyticsHelper)
+        advanceUntilIdle()
+
+        sut.onEvent(DetailStationEvent.OpenNavigation(mapsApp = MapsApp.WAZE))
+        advanceUntilIdle()
+
+        val navigationEvent = fakeAnalyticsHelper.loggedEvents
+            .single { event -> event.type == AnalyticsEvent.Types.STATION_NAVIGATION_OPENED }
+        val mapsApp = navigationEvent.extras.first { param -> param.key == AnalyticsEvent.ParamKeys.MAPS_APP }.value
+        assertEquals("waze", mapsApp)
+        assertTrue(navigationEvent.extras.any { param -> param.key == AnalyticsEvent.ParamKeys.STATION_BRAND })
+    }
+
     private fun createViewModel(
         analyticsHelper: AnalyticsHelper = NoOpAnalyticsHelper(),
+        source: String? = DetailStationSource.MAP.analyticsValue,
     ): DetailStationViewModel {
         val offlineUserDataRepository = OfflineUserDataRepository(
             userDataDao = fakeUserDataDao,
@@ -450,11 +499,13 @@ class DetailStationViewModelTest : CoroutineTest() {
             offlineUserDataRepository = offlineUserDataRepository,
             favoriteStationDao = fakeFavoriteStationDao,
             priceAlertDao = fakePriceAlertDao,
+            networkMonitor = FakeNetworkMonitor(),
+            analyticsHelper = NoOpAnalyticsHelper(),
             applicationScope = kotlinx.coroutines.CoroutineScope(context = kotlinx.coroutines.Dispatchers.Main),
         )
 
         return DetailStationViewModel(
-            savedStateHandle = SavedStateHandle(mapOf("idServiceStation" to 10)),
+            savedStateHandle = SavedStateHandle(mapOf("idServiceStation" to 10, "source" to source)),
             getFuelStationByIdUseCase = GetFuelStationByIdUseCase(offlineFuelStationRepository),
             getLastKnownLocationUseCase = GetLastKnownLocationUseCase(fakeLocationTracker),
             userDataUseCase = GetUserDataUseCase(fakeUserDataRepository),
@@ -468,6 +519,13 @@ class DetailStationViewModelTest : CoroutineTest() {
             analyticsHelper = analyticsHelper,
         )
     }
+
+    private fun FakeAnalyticsHelper.detailViewedSource(): String =
+        loggedEvents
+            .single { event -> event.type == AnalyticsEvent.Types.STATION_DETAIL_VIEWED }
+            .extras
+            .first { param -> param.key == AnalyticsEvent.ParamKeys.SOURCE }
+            .value
 
     private fun testLocation(): LatLng = LatLng(latitude = 40.0, longitude = -3.0)
 

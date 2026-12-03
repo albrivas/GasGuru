@@ -46,6 +46,7 @@ import com.gasguru.feature.favorite_list_station.generated.resources.ic_file_sea
 import com.gasguru.feature.favorite_list_station.generated.resources.tab_distance
 import com.gasguru.feature.favorite_list_station.generated.resources.tab_price
 import com.gasguru.navigation.LocalNavigationManager
+import com.gasguru.navigation.manager.DetailStationSource
 import com.gasguru.navigation.manager.NavigationDestination
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -67,6 +68,7 @@ fun FavoriteListStationScreenRoute(
             navigationManager.navigateTo(
                 destination = NavigationDestination.DetailStation(
                     idServiceStation = stationId,
+                    source = DetailStationSource.FAVORITES,
                     presentAsDialog = true,
                 ),
             )

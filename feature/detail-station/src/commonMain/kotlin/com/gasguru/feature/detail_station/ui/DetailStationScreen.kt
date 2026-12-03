@@ -162,7 +162,10 @@ internal fun DetailStationScreen(
             val shareText = stationState.buildShareText(address = uiState.address)
 
             val shareStation = rememberShareAction()
-            val navigateToMaps = rememberNavigateToMapsAction(stationName = stationState.formattedName)
+            val navigateToMaps = rememberNavigateToMapsAction(
+                stationName = stationState.formattedName,
+                onMapsAppOpened = { mapsApp -> onEvent(DetailStationEvent.OpenNavigation(mapsApp = mapsApp)) },
+            )
             val requestNotificationPermission = rememberNotificationPermissionRequester(
                 onPermissionGranted = {
                     onEvent(DetailStationEvent.TogglePriceAlert(!stationState.hasPriceAlert))
@@ -509,9 +512,7 @@ fun HeaderStation(
                                     analyticsHelper.trackInAppReviewCompleted()
                                 },
                                 onReviewFailed = { exception ->
-                                    analyticsHelper.trackInAppReviewFailed(
-                                        errorMessage = exception.message.orEmpty(),
-                                    )
+                                    analyticsHelper.trackInAppReviewFailed(exception = exception)
                                 },
                             )
                         }

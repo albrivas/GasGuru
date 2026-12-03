@@ -8,6 +8,7 @@ import com.gasguru.analytics.trackStationSyncWorkerRetried
 import com.gasguru.core.analytics.AnalyticsHelper
 import com.gasguru.core.domain.fuelstation.GetFuelStationUseCase
 import com.gasguru.feature.widget.ui.FavoriteStationsWidget
+import kotlinx.coroutines.CancellationException
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -25,10 +26,8 @@ class StationSyncWorker(
             FavoriteStationsWidget().updateAll(applicationContext)
             Result.success()
         } catch (exception: Exception) {
-            analyticsHelper.trackStationSyncWorkerRetried(
-                errorMessage = exception.message.orEmpty(),
-                errorType = exception::class.simpleName.orEmpty(),
-            )
+            if (exception is CancellationException) throw exception
+            analyticsHelper.trackStationSyncWorkerRetried(exception = exception)
             Result.retry()
         }
     }

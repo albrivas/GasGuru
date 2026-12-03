@@ -21,6 +21,13 @@ Uses the **ProguardConventionPlugin** which:
 
 All modules have obfuscation rules except **core/model**:
 
+## Exception class names
+
+`app/proguard-rules.pro` keeps the names of every `Throwable` subclass (`-keepnames class * extends java.lang.Throwable`).
+Mixpanel error events (`api_stations_fetch_failed`, `alerts_sync_failed`, `station_sync_worker_retried`, `in_app_review_failed`)
+send the exception `simpleName` as `error_type`. Without this rule it arrives obfuscated (`p1`, `g1`) and can't be grouped.
+Only names are kept; the classes can still be shrunk or optimized.
+
 ## Firebase Crashlytics
 
 Mapping files are automatically uploaded to Crashlytics through:

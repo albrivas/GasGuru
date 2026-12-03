@@ -158,15 +158,17 @@ D/Analytics: ⚙ [super_properties] primary_fuel_type=GASOLINE_95, vehicle_count
 ### Flujo de dependencias
 
 ```
-app                → core:analytics  (MainActivity, StationSyncWorker, ProdDataSourceModule)
+app                → core:analytics  (MainActivity, StationSyncWorker)
+composeApp         → core:analytics  (SessionAnalyticsExt, WorkerAnalyticsExt, IosBridgeImpl)
 feature:*          → core:analytics  (todos los ViewModels)
 feature:widget     → core:analytics  (WidgetStationClickCallback)
 auto:common        → core:analytics  (GasGuruSession, MapAutomotiveScreen, NearbyStationsScreen, FavoriteStationsScreen, FavoriteSortCriteriaScreen)
-core:data          → core:analytics  (SyncManager, PriceAlertRepositoryImpl)
-core:network       → core:analytics  (RemoteDataSourceImp)
+core:data          → core:analytics  (PriceAlertRepositoryImpl, OfflineFuelStationRepository)
 core:notifications → core:analytics  (PushNotificationService)
 core:components    → core:analytics  (GasGuruSearchBarViewModel)
 ```
+
+`core:supabase` **no** depende de `core:analytics`: devuelve `NetworkError` y es `core:data` quien decide si el fallo se trackea.
 
 ---
 
@@ -175,10 +177,21 @@ core:components    → core:analytics  (GasGuruSearchBarViewModel)
 Las super properties se adjuntan automáticamente a **todos** los eventos vía
 `mixpanel.registerSuperProperties()`, sin intervención del caller.
 
-| Propiedad | Tipo | Cuándo se actualiza |
-|-----------|------|---------------------|
-| `primary_fuel_type` | `String` | Al arrancar la app tras cargar `getUserDataUseCase` |
-| `vehicle_count` | `Int` | Al arrancar la app tras cargar `getUserDataUseCase` |
+| Propiedad | Tipo | Valor |
+|-----------|------|-------|
+| `primary_fuel_type` | `String` | Combustible del vehículo principal (`""` si no hay vehículos) |
+| `vehicle_count` | `Int` | Número de vehículos |
+| `favorite_count` | `Int` | Número de gasolineras favoritas |
+| `price_alert_count` | `Int` | Número de alertas de precio activas (excluye las pendientes de borrar) |
+
+Las registra `SuperPropertiesSyncManager` (`core:data`, commonMain), que se arranca al iniciar la app en ambas
+plataformas (`GasGuruApplication.initSyncManager()` en Android, `initKoin()` en iOS). Observa `UserDataRepository.userData`,
+`FavoriteStationDao.getFavoriteStationIds()` y `PriceAlertDao.getAllPriceAlerts()` y vuelve a llamar a
+`updateSuperProperties` solo cuando cambia alguno de los cuatro valores (`distinctUntilChanged`).
+Las claves están en `SuperPropertyKeys` (`core:analytics`).
+
+> Cada evento lleva el valor vigente **en el momento de enviarse**: sirve para segmentar
+> (p. ej. retención de usuarios con favoritos frente a sin favoritos), no como histórico.
 
 > **Nota — `$os` y `$app_version_string` (automáticas):** Los SDKs de Mixpanel para Android
 > e iOS adjuntan automáticamente `$os` (`"Android"` / `"iOS"`) y `$app_version_string` a todos
@@ -187,16 +200,8 @@ Las super properties se adjuntan automáticamente a **todos** los eventos vía
 > se habían registrado, rompiendo la paridad. Para segmentar por plataforma en el dashboard de
 > Mixpanel usa el filtro `$os`.
 
-**Actualizar super properties dinámicas:**
-
-```kotlin
-analyticsHelper.updateSuperProperties(
-    mapOf(
-        "primary_fuel_type" to "GASOLINE_95",
-        "vehicle_count" to 2,
-    )
-)
-```
+En iOS, `MixpanelAnalyticsHelper.swift` solo conserva valores `MixpanelType`: `String` y números (`Int`/`Boolean` llegan como `NSNumber`).
+Cualquier otro tipo se descarta sin aviso.
 
 ---
 
@@ -214,13 +219,11 @@ Esto permite filtrar, segmentar y construir funnels por área funcional sin conf
 | `station_detail` | `Categories.STATION_DETAIL` | Detalle de gasolinera: favoritos, alertas, compartir |
 | `search` | `Categories.SEARCH` | Búsqueda de ubicaciones |
 | `route_planner` | `Categories.ROUTE_PLANNER` | Planificador de rutas |
-| `profile` | `Categories.PROFILE` | Personalización y ajustes |
 | `sync` | `Categories.SYNC` | Workers y sincronización de alertas en background (solo errores) |
 | `api` | `Categories.API` | Llamadas a la API de gasolineras (solo errores) |
 | `push` | `Categories.PUSH` | Notificaciones push |
 | `widget` | `Categories.WIDGET` | Widget de pantalla de inicio |
 | `auto` | `Categories.AUTO` | Android Auto |
-| `permissions` | `Categories.PERMISSIONS` | Permisos de ubicación y notificaciones |
 
 La categoría se deriva automáticamente en `Categories.fromType(type)`. Al añadir un nuevo
 evento hay que registrarlo en ese `when` para evitar que caiga en `unknown`.
@@ -233,11 +236,13 @@ evento hay que registrarlo en ese `when` para evitar que caiga en `unknown`.
 
 ### session
 
-**Dónde se instrumenta:** `MainActivity`
+**Dónde se instrumenta:** `MainActivity` (Android), `IosBridge.trackAppOpened` desde `iOSApp.swift` (iOS)
 
 | Evento | Tipo | Parámetros |
 |--------|------|-----------|
-| App abierta | `APP_OPENED` | `source: String` (direct / notification / widget / auto) |
+| App abierta | `APP_OPENED` | `source: String` (direct / notification / widget) |
+
+> En Android, `MainActivity` distingue push y widget por los extras del intent: ambos llevan `station_id` y el widget añade `open_source=widget`.
 
 ---
 
@@ -250,8 +255,6 @@ evento hay que registrarlo en ese `when` para evitar que caiga en `unknown`.
 | Onboarding iniciado | `ONBOARDING_STARTED` | — |
 | Página visualizada | `ONBOARDING_PAGE_VIEWED` | `page_number: Int` |
 | Onboarding saltado | `ONBOARDING_SKIPPED` | `page_number: Int` (página en la que se abandona) |
-| Combustible seleccionado | `ONBOARDING_FUEL_SELECTED` | `fuel_type: String` |
-| Capacidad de depósito configurada | `ONBOARDING_TANK_CAPACITY_SET` | `capacity_litres: Int` |
 | Onboarding completado | `ONBOARDING_COMPLETED` | — |
 
 ---
@@ -284,10 +287,6 @@ evento hay que registrarlo en ese `when` para evitar que caiga en `unknown`.
 | Ruta cancelada | `ROUTE_CANCELLED` | `station_brand: String` |
 | Búsqueda en esta zona | `SEARCH_THIS_AREA` | `station_count: Int`, `is_truncated: Boolean` (hay más gasolineras en la zona que el número elegido en el filtro de cercanas) |
 | Ubicación elegida en el mapa (pulsado largo) | `MAP_LOCATION_SELECTED` | — |
-| Permiso de ubicación concedido | `LOCATION_PERMISSION_GRANTED` | — |
-| Permiso de ubicación denegado | `LOCATION_PERMISSION_DENIED` | — |
-
-> Los eventos de permiso se instrumentan en `StationMapScreen` dentro del callback `rememberLauncherForActivityResult`.
 
 ---
 
@@ -297,20 +296,24 @@ evento hay que registrarlo en ese `when` para evitar que caiga en `unknown`.
 
 | Evento | Tipo | Parámetros |
 |--------|------|-----------|
-| Detalle de gasolinera visto | `STATION_DETAIL_VIEWED` | `station_brand: String`, `is_favorite: Boolean`, `has_price_alert: Boolean` |
+| Detalle de gasolinera visto | `STATION_DETAIL_VIEWED` | `station_brand: String`, `is_favorite: Boolean`, `has_price_alert: Boolean`, `source: String` (map / favorites / notification / widget) |
 | Gasolinera añadida a favoritos | `STATION_FAVORITED` | `station_brand: String` |
 | Gasolinera eliminada de favoritos | `STATION_UNFAVORITED` | `station_brand: String`, `source: String` (detail / list) |
 | Gasolinera compartida | `STATION_SHARED` | `station_brand: String` |
 | Alerta de precio activada | `PRICE_ALERT_ENABLED` | — (fuel via super property `primary_fuel_type`) |
 | Alerta de precio desactivada | `PRICE_ALERT_DISABLED` | — |
-| Alerta de precio disparada | `PRICE_ALERT_TRIGGERED` | — |
-| Permiso de notificaciones concedido | `NOTIFICATION_PERMISSION_GRANTED` | — |
-| Permiso de notificaciones denegado | `NOTIFICATION_PERMISSION_DENIED` | — |
+| Navegación a la gasolinera abierta | `STATION_NAVIGATION_OPENED` | `station_brand: String`, `maps_app: String` (apple_maps / google_maps / waze / system_chooser) |
+| In-app review completada | `IN_APP_REVIEW_COMPLETED` | — |
+| In-app review fallida | `IN_APP_REVIEW_FAILED` | `error_message: String`, `error_type: String` |
 
 > `STATION_UNFAVORITED` unifica los eventos antes separados (desde detalle y desde lista). El parámetro
 > `source` indica el origen: `"detail"` desde `DetailStationViewModel` y `"list"` desde `FavoriteListStationViewModel`.
 >
-> `PRICE_ALERT_TRIGGERED` se dispara server-side (Supabase/OneSignal) — no desde el cliente Android.
+> El `source` de `STATION_DETAIL_VIEWED` viene de `NavigationDestination.DetailStation.source` (`DetailStationSource`),
+> viaja en la ruta y lo lee `DetailStationViewModel` del `SavedStateHandle` (por defecto `map`).
+>
+> `maps_app`: en iOS se sabe qué app eligió el usuario en el action sheet; en Android se abre el chooser del sistema,
+> que no informa de la app elegida, por eso siempre es `system_chooser`.
 
 ---
 
@@ -322,6 +325,9 @@ evento hay que registrarlo en ese `when` para evitar que caiga en `unknown`.
 |--------|------|-----------|
 | Búsqueda realizada | `SEARCH_PERFORMED` | `query_length: Int`, `result_count: Int` |
 | Lugar seleccionado de resultados | `SEARCH_PLACE_SELECTED` | — |
+
+> `SEARCH_PERFORMED` se emite cuando llegan resultados de Places para una consulta válida (las consultas demasiado cortas no se buscan ni se trackean).
+> No se envía el texto buscado, solo su longitud.
 
 ---
 
@@ -337,21 +343,12 @@ evento hay que registrarlo en ese `when` para evitar que caiga en `unknown`.
 
 ---
 
-### profile
-
-**Dónde se instrumenta:** `ProfileViewModel`
-
-| Evento | Tipo | Parámetros |
-|--------|------|-----------|
-| Tema cambiado | `THEME_CHANGED` | `theme_mode: String` (LIGHT / DARK / SYSTEM) |
-
----
-
 ### sync
 
-**Dónde se instrumenta:** `PriceAlertRepositoryImpl`, `StationSyncWorker`
+**Dónde se instrumenta:** `PriceAlertRepositoryImpl`, `StationSyncWorker` (Android), `IosBridgeImpl.refreshStations` (iOS)
 
 Solo se registran eventos de error — los eventos de éxito se eliminaron por ser ruido técnico.
+Las `CancellationException` se relanzan antes de trackear: una corrutina cancelada no es un error.
 
 | Evento | Tipo | Parámetros |
 |--------|------|-----------|
@@ -362,9 +359,10 @@ Solo se registran eventos de error — los eventos de éxito se eliminaron por s
 
 ### api
 
-**Dónde se instrumenta:** `RemoteDataSourceImp`, `SupabaseRemoteDataSource`
+**Dónde se instrumenta:** `OfflineFuelStationRepository.addAllStations` (`core:data`)
 
-Solo se registra el error — los eventos de inicio y éxito se eliminaron por ser ruido técnico.
+Solo se registra el error, y **solo si `NetworkMonitor` indica que hay conexión**: los fallos sin red son
+esperables y ocultaban los errores reales del backend.
 
 | Evento | Tipo | Parámetros |
 |--------|------|-----------|
@@ -407,25 +405,12 @@ Solo se registra el error — los eventos de inicio y éxito se eliminaron por s
 
 ---
 
-### permissions
-
-**Dónde se instrumenta:** `StationMapScreen` (ubicación), `DetailStationScreen` (notificaciones)
-
-| Evento | Tipo | Parámetros |
-|--------|------|-----------|
-| Permiso de ubicación concedido | `LOCATION_PERMISSION_GRANTED` | — |
-| Permiso de ubicación denegado | `LOCATION_PERMISSION_DENIED` | — |
-| Permiso de notificaciones concedido | `NOTIFICATION_PERMISSION_GRANTED` | — |
-| Permiso de notificaciones denegado | `NOTIFICATION_PERMISSION_DENIED` | — |
-
----
-
 ## Resumen de ParamKeys
 
 | Clave | Tipo | Descripción |
 |-------|------|-------------|
 | `category` | `String` | Categoría del evento (inyectada automáticamente) |
-| `source` | `String` | Origen de la acción (direct/notification/detail/list) |
+| `source` | `String` | Origen de la acción (`app_opened`: direct/notification/widget; `station_detail_viewed`: map/favorites/notification/widget; `station_unfavorited`: detail/list) |
 | `page_number` | `Int` | Número de página en onboarding |
 | `fuel_type` | `String` | Tipo de combustible (ej. `GASOLINE_95`) |
 | `capacity_litres` | `Int` | Capacidad del depósito en litros |
@@ -443,14 +428,14 @@ Solo se registra el error — los eventos de inicio y éxito se eliminaron por s
 | `schedule` | `String` | Tipo de horario del filtro |
 | `tab` | `String` | Tab seleccionado |
 | `is_current_location` | `Boolean` | Si el destino es la ubicación actual |
-| `theme_mode` | `String` | Modo de tema (LIGHT / DARK / SYSTEM) |
 | `query_length` | `Int` | Longitud de la consulta de búsqueda |
 | `result_count` | `Int` | Número de resultados de búsqueda |
 | `station_count` | `Int` | Gasolineras devueltas por «Buscar en esta zona» |
 | `is_truncated` | `Boolean` | Si el resultado de «Buscar en esta zona» se recortó al tope de gasolineras |
 | `notification_type` | `String` | Tipo de notificación push (ej. `price_alert`) |
-| `error_message` | `String` | Mensaje de la excepción capturada en eventos de error |
-| `error_type` | `String` | Nombre de la clase de la excepción (ej. `RuntimeException`) |
+| `maps_app` | `String` | App de mapas abierta para navegar (`apple_maps` / `google_maps` / `waze` / `system_chooser`) |
+| `error_message` | `String` | Primera línea del mensaje de la excepción, con URLs sustituidas por `<url>` y truncada a 150 caracteres (`toAnalyticsErrorMessage()`) |
+| `error_type` | `String` | `simpleName` de la excepción (`toAnalyticsErrorType()`); R8 conserva los nombres de `Throwable` (ver OBFUSCATION.md) |
 
 ---
 
@@ -473,12 +458,12 @@ feature/onboarding/.../analytics/OnboardingAnalyticsExt.kt
 feature/route-planner/.../analytics/RoutePlannerAnalyticsExt.kt
 feature/widget/.../analytics/WidgetAnalyticsExt.kt
 core/data/.../analytics/SyncAnalyticsExt.kt
-core/network/.../analytics/ApiAnalyticsExt.kt
-core/supabase/.../analytics/ApiAnalyticsExt.kt
+core/data/.../analytics/ApiAnalyticsExt.kt
+core/components/.../searchbar/analytics/SearchAnalyticsExt.kt
 core/notifications/.../analytics/PushAnalyticsExt.kt
 auto/common/.../analytics/AutoAnalyticsExt.kt
-app/.../analytics/SessionAnalyticsExt.kt
-app/.../analytics/WorkerAnalyticsExt.kt
+composeApp/.../analytics/SessionAnalyticsExt.kt
+composeApp/.../analytics/WorkerAnalyticsExt.kt
 ```
 
 **Definición de una extension function:**
@@ -514,19 +499,10 @@ Registrar en el módulo Koin:
 viewModel { MyViewModel(analyticsHelper = get()) }
 ```
 
-### Actualizar super properties dinámicas
+### Añadir una super property
 
-Llamar a `updateSuperProperties` cuando cambien datos globales relevantes
-(vehículo principal, número de vehículos, etc.):
-
-```kotlin
-analyticsHelper.updateSuperProperties(
-    mapOf(
-        "primary_fuel_type" to userData.principalVehicle().fuelType.name,
-        "vehicle_count" to userData.vehicles.size,
-    )
-)
-```
+No llamar a `updateSuperProperties` desde pantallas: añadir la clave a `SuperPropertyKeys` y su valor al `combine`
+de `SuperPropertiesSyncManager`, así queda igual en Android e iOS.
 
 ### En un Composable (CompositionLocal)
 
@@ -585,11 +561,28 @@ assertEquals("network timeout", event.extras.first { it.key == "error_message" }
 5. Llamar a la extension en el ViewModel o clase correspondiente.
 6. Actualizar este documento.
 
+**Eventos de error:** recibir el `Throwable` y usar `toAnalyticsErrorMessage()` / `toAnalyticsErrorType()`
+(`core:analytics`). Nunca enviar `exception.message` en bruto: las excepciones de red incluyen URLs, cabeceras y tokens.
+
 **Criterio para incluir un nuevo evento:** debe ser una **acción de usuario** o un **error de sistema**
 medible y accionable. Los eventos de infraestructura (inicio/fin de workers, polling, conectividad)
 no deben añadirse — solo los errores.
 
 ---
+
+## Paridad iOS / Android
+
+- Mixpanel se inicializa en ambas plataformas con eventos automáticos activados (`$ae_first_open`, `$ae_session`, …).
+  Android: `MixpanelAPI.getInstance(context, token, true)`. iOS: `MixpanelOptions(token:, trackAutomaticEvents: true)` en
+  `MixpanelAnalyticsHelper.swift`. El informe de retención parte de `$ae_first_open`; los usuarios iOS existentes generan
+  uno al actualizar a la versión que lo activa.
+- `app_opened`: Android en `MainActivity` (cold start `notification`/`widget`/`direct`, y `direct` al volver de background).
+  iOS en `iOSApp.swift` vía `IosBridge.trackAppOpened(fromNotification:)`: cold start (`notification` si
+  `launchOptions[.remoteNotification]`) y `UIApplication.willEnterForegroundNotification` (`direct`).
+- Solo Android: `widget_*` (Glance) y `auto_*` (Android Auto). `widget_added_to_home` no tiene llamadores.
+- iOS Debug usa `LogAnalyticsHelperIos` (solo NSLog); para ver eventos en Mixpanel hace falta un build Release.
+- El token iOS viene de BuildKonfig (`mixpanelProjectToken` en `local.properties` o variable de entorno `MIXPANEL`).
+  Si está vacío, iOS no envía nada y no da error.
 
 ## Inicialización de Mixpanel
 
@@ -597,6 +590,5 @@ Mixpanel se inicializa en `GasGuruApplication.mixpanelSetUp()` con el token del 
 desde `BuildConfig.mixpanelProjectToken`. `MixpanelAnalyticsHelper` recibe el singleton
 ya inicializado via Koin — no se produce una segunda inicialización.
 
-Las super properties estáticas (`app_version`, `platform`) se registran en el `init` de
-`MixpanelAnalyticsHelper` con `registerSuperPropertiesOnce` — solo se escriben si no existen aún.
-Las dinámicas se actualizan con `registerSuperProperties` cada vez que cambia el estado del usuario.
+No hay super properties estáticas (`$os` y `$app_version_string` las añade el SDK). Las dinámicas las
+mantiene `SuperPropertiesSyncManager` (ver Super Properties).

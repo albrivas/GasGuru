@@ -1,6 +1,7 @@
 package com.gasguru.splash
 
 import app.cash.turbine.test
+import com.gasguru.core.analytics.NoOpAnalyticsHelper
 import com.gasguru.core.data.repository.stations.OfflineFuelStationRepository
 import com.gasguru.core.data.repository.user.OfflineUserDataRepository
 import com.gasguru.core.database.model.UserDataEntity
@@ -18,6 +19,7 @@ import com.gasguru.core.testing.fakes.data.database.FakeFuelStationDao
 import com.gasguru.core.testing.fakes.data.database.FakePriceAlertDao
 import com.gasguru.core.testing.fakes.data.database.FakeUserDataDao
 import com.gasguru.core.testing.fakes.data.database.FakeVehicleDao
+import com.gasguru.core.testing.fakes.data.network.FakeNetworkMonitor
 import com.gasguru.core.testing.fakes.data.network.FakeRemoteDataSource
 import com.gasguru.core.testing.fakes.data.user.FakeUserDataRepository
 import kotlinx.coroutines.CoroutineScope
@@ -194,6 +196,8 @@ class SplashViewModelTest {
             offlineUserDataRepository = offlineUserDataRepository,
             favoriteStationDao = fakeFavoriteStationDao,
             priceAlertDao = fakePriceAlertDao,
+            networkMonitor = FakeNetworkMonitor(),
+            analyticsHelper = NoOpAnalyticsHelper(),
             applicationScope = CoroutineScope(context = Dispatchers.Main),
         )
 

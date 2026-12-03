@@ -17,15 +17,14 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.gasguru.analytics.trackAppOpened
 import com.gasguru.composeApp.App
 import com.gasguru.core.analytics.AnalyticsHelper
-import com.gasguru.core.domain.user.GetUserDataUseCase
-import com.gasguru.core.model.data.principalVehicle
 import com.gasguru.feature.onboarding_welcome.navigation.OnboardingRoutes
+import com.gasguru.feature.widget.ui.WidgetStationClickCallback
 import com.gasguru.navigation.deeplink.DeepLinkStateHolder
+import com.gasguru.navigation.manager.DetailStationSource
 import com.gasguru.navigation.navigationbar.route.NavigationBarRoute
 import com.gasguru.splash.SplashUiState
 import com.gasguru.splash.SplashViewModel
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -37,7 +36,6 @@ class MainActivity : ComponentActivity() {
     private val viewModel: SplashViewModel by viewModel()
     private var returnedFromBackground = false
 
-    private val getUserDataUseCase: GetUserDataUseCase by inject()
     private val deepLinkStateHolder: DeepLinkStateHolder by inject()
     private val analyticsHelper: AnalyticsHelper by inject()
 
@@ -46,24 +44,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         if (savedInstanceState == null) {
-            val source = if (intent.hasExtra("station_id")) "notification" else "direct"
+            val source = intent.detailStationSource()?.analyticsValue ?: "direct"
             analyticsHelper.trackAppOpened(source = source)
-            lifecycleScope.launch {
-                runCatching {
-                    val userData = getUserDataUseCase().first()
-                    val primaryFuelType = if (userData.vehicles.isNotEmpty()) {
-                        userData.principalVehicle().fuelType.name
-                    } else {
-                        ""
-                    }
-                    analyticsHelper.updateSuperProperties(
-                        mapOf(
-                            "primary_fuel_type" to primaryFuelType,
-                            "vehicle_count" to userData.vehicles.size,
-                        )
-                    )
-                }
-            }
         }
 
         var uiState: SplashUiState by mutableStateOf(SplashUiState.Loading)
@@ -137,9 +119,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
-        val stationId = intent.getStringExtra("station_id")?.toIntOrNull() ?: return
-        intent.removeExtra("station_id")
-        deepLinkStateHolder.setPendingStationId(stationId = stationId)
+        val stationId = intent.getStringExtra(STATION_ID_EXTRA)?.toIntOrNull() ?: return
+        val source = intent.detailStationSource() ?: return
+        intent.removeExtra(STATION_ID_EXTRA)
+        intent.removeExtra(WidgetStationClickCallback.OPEN_SOURCE_EXTRA)
+        deepLinkStateHolder.setPendingStation(stationId = stationId, source = source)
+    }
+
+    // Push notifications only carry station_id; the widget adds an explicit open_source extra.
+    private fun Intent.detailStationSource(): DetailStationSource? = when {
+        !hasExtra(STATION_ID_EXTRA) -> null
+        getStringExtra(WidgetStationClickCallback.OPEN_SOURCE_EXTRA) ==
+            WidgetStationClickCallback.OPEN_SOURCE_WIDGET -> DetailStationSource.WIDGET
+        else -> DetailStationSource.NOTIFICATION
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -153,5 +145,9 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         returnedFromBackground = true
+    }
+
+    private companion object {
+        const val STATION_ID_EXTRA = "station_id"
     }
 }

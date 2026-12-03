@@ -5,6 +5,7 @@
 package com.gasguru.core.data.di
 
 import com.gasguru.core.common.KoinQualifiers
+import com.gasguru.core.data.analytics.SuperPropertiesSyncManager
 import com.gasguru.core.data.repository.alerts.PriceAlertRepository
 import com.gasguru.core.data.repository.alerts.PriceAlertRepositoryImpl
 import com.gasguru.core.data.repository.filter.FilterRepository
@@ -45,6 +46,8 @@ fun commonDataModule() = module {
             offlineUserDataRepository = get(),
             favoriteStationDao = get(),
             priceAlertDao = get(),
+            networkMonitor = get(),
+            analyticsHelper = get(),
             applicationScope = get(named(KoinQualifiers.APPLICATION_SCOPE)),
         )
     }
@@ -74,6 +77,16 @@ fun commonDataModule() = module {
         SyncManager(
             networkMonitor = get(),
             priceAlertRepository = get(),
+            scope = get(named(KoinQualifiers.APPLICATION_SCOPE)),
+        )
+    }
+
+    single {
+        SuperPropertiesSyncManager(
+            userDataRepository = get(),
+            favoriteStationDao = get(),
+            priceAlertDao = get(),
+            analyticsHelper = get(),
             scope = get(named(KoinQualifiers.APPLICATION_SCOPE)),
         )
     }
