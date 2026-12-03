@@ -4,4 +4,7 @@ import androidx.compose.runtime.Composable
 import com.gasguru.core.model.data.LatLng
 
 @Composable
-expect fun rememberNavigateToMapsAction(stationName: String): (LatLng) -> Unit
+expect fun rememberNavigateToMapsAction(
+    stationName: String,
+    onMapsAppOpened: (MapsApp) -> Unit,
+): (LatLng) -> Unit
