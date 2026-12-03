@@ -1,6 +1,7 @@
 package com.gasguru.data
 
 import app.cash.turbine.test
+import arrow.core.Either
 import com.gasguru.core.data.repository.stations.OfflineFuelStationRepository
 import com.gasguru.core.database.model.FuelStationEntity
 import com.gasguru.core.model.data.FuelType
@@ -11,14 +12,20 @@ import com.gasguru.core.model.data.PriceCategory
 import com.gasguru.core.model.data.UserData
 import com.gasguru.core.model.data.Vehicle
 import com.gasguru.core.model.data.VehicleType
+import com.gasguru.core.supabase.model.SupabaseFuelStation
 import com.gasguru.core.testing.fakes.data.database.FakeFavoriteStationDao
 import com.gasguru.core.testing.fakes.data.database.FakeFuelStationDao
 import com.gasguru.core.testing.fakes.data.database.FakePriceAlertDao
 import com.gasguru.core.testing.fakes.data.network.FakeRemoteDataSource
 import com.gasguru.core.testing.fakes.data.user.FakeUserDataRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,9 +40,12 @@ class OfflineFuelStationRepositoryTest {
     private fun buildRepository(
         stations: List<FuelStationEntity>,
         dispatcher: TestDispatcher,
+        fuelStationDao: FakeFuelStationDao = FakeFuelStationDao(initialStations = stations),
+        remoteDataSource: FakeRemoteDataSource = FakeRemoteDataSource(),
+        applicationScope: CoroutineScope = CoroutineScope(context = dispatcher),
     ): OfflineFuelStationRepository = OfflineFuelStationRepository(
-        fuelStationDao = FakeFuelStationDao(initialStations = stations),
-        remoteDataSource = FakeRemoteDataSource(),
+        fuelStationDao = fuelStationDao,
+        remoteDataSource = remoteDataSource,
         defaultDispatcher = dispatcher,
         ioDispatcher = dispatcher,
         offlineUserDataRepository = FakeUserDataRepository(
@@ -53,7 +63,70 @@ class OfflineFuelStationRepositoryTest {
         ),
         favoriteStationDao = FakeFavoriteStationDao(),
         priceAlertDao = FakePriceAlertDao(),
+        applicationScope = applicationScope,
     )
+
+    @Test
+    fun addAllStations_calledTwiceOnSameInstance_fetchesAndInsertsBothTimes() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val fuelStationDao = FakeFuelStationDao()
+        val remoteDataSource = FakeRemoteDataSource(
+            result = Either.Right(listOf(SupabaseFuelStation(idServiceStation = "1"))),
+        )
+        val sut = OfflineFuelStationRepository(
+            fuelStationDao = fuelStationDao,
+            remoteDataSource = remoteDataSource,
+            defaultDispatcher = dispatcher,
+            ioDispatcher = dispatcher,
+            offlineUserDataRepository = FakeUserDataRepository(),
+            favoriteStationDao = FakeFavoriteStationDao(),
+            priceAlertDao = FakePriceAlertDao(),
+            applicationScope = backgroundScope,
+        )
+
+        sut.addAllStations()
+        remoteDataSource.result = Either.Right(
+            listOf(
+                SupabaseFuelStation(idServiceStation = "1"),
+                SupabaseFuelStation(idServiceStation = "2"),
+            ),
+        )
+        sut.addAllStations()
+
+        val storedStations = fuelStationDao
+            .getFuelStationsWithoutBrandFilter(fuelType = FuelType.GASOLINE_95.name)
+            .first()
+        assertEquals(expected = 2, actual = remoteDataSource.getListFuelStationsCalls)
+        assertEquals(expected = listOf(1, 2), actual = storedStations.map { it.idServiceStation })
+    }
+
+    @Test
+    fun addAllStations_whenCallerIsCancelledMidFetch_stillStoresStations() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val fuelStationDao = FakeFuelStationDao()
+        val responseGate = CompletableDeferred<Unit>()
+        val sut = buildRepository(
+            stations = emptyList(),
+            dispatcher = dispatcher,
+            fuelStationDao = fuelStationDao,
+            remoteDataSource = FakeRemoteDataSource(
+                result = Either.Right(listOf(SupabaseFuelStation(idServiceStation = "1"))),
+                responseGate = responseGate,
+            ),
+            applicationScope = backgroundScope,
+        )
+
+        val callerJob = launch(context = dispatcher) { sut.addAllStations() }
+        callerJob.cancel()
+        responseGate.complete(value = Unit)
+        advanceUntilIdle()
+
+        val storedStations = fuelStationDao
+            .getFuelStationsWithoutBrandFilter(fuelType = FuelType.GASOLINE_95.name)
+            .first()
+        assertTrue(callerJob.isCancelled)
+        assertEquals(expected = listOf(1), actual = storedStations.map { it.idServiceStation })
+    }
 
     @Test
     fun getFuelStationByLocation_withOpen24hAndNearerClosedStations_closedStationsDoNotConsumeQuota() =
