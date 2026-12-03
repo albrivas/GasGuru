@@ -5,7 +5,8 @@ final class MixpanelAnalyticsHelperIos: NSObject, AnalyticsHelper {
 
     override init() {
         let token = AnalyticsModuleIosKt.getMixpanelToken()
-        Mixpanel.initialize(options: MixpanelOptions(token: token, trackAutomaticEvents: false))
+        // Automatic events ($ae_first_open, $ae_session, ...) match Android, which initializes with trackAutomaticEvents = true.
+        Mixpanel.initialize(options: MixpanelOptions(token: token, trackAutomaticEvents: true))
     }
 
     func logEvent(event: AnalyticsEvent) {
