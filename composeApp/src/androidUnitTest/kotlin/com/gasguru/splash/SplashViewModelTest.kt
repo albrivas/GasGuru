@@ -146,11 +146,37 @@ class SplashViewModelTest {
         )
 
         advanceUntilIdle()
+        val callsBeforeUpdate = fakeRemoteDataSource.getListFuelStationsCalls
 
         sut.updateFuelStations()
         advanceUntilIdle()
 
-        assertEquals(1, fakeRemoteDataSource.getListFuelStationsCalls)
+        assertEquals(callsBeforeUpdate + 1, fakeRemoteDataSource.getListFuelStationsCalls)
+    }
+
+    @Test
+    @DisplayName(
+        """
+        GIVEN old last update and a completed refresh
+        WHEN user data changes afterwards
+        THEN does not trigger another refresh
+    """,
+    )
+    fun doesNotKeepCollectingUserDataAfterRefresh() = runTest {
+        val outdatedUserData = UserData(
+            isOnboardingSuccess = true,
+            lastUpdate = Clock.System.now().toEpochMilliseconds() - 31.minutes.inWholeMilliseconds,
+        )
+        fakeUserDataRepository.setUserData(outdatedUserData)
+        advanceUntilIdle()
+        sut.updateFuelStations()
+        advanceUntilIdle()
+        val callsAfterRefresh = fakeRemoteDataSource.getListFuelStationsCalls
+
+        fakeUserDataRepository.setUserData(outdatedUserData.copy(themeMode = ThemeMode.DARK))
+        advanceUntilIdle()
+
+        assertEquals(callsAfterRefresh, fakeRemoteDataSource.getListFuelStationsCalls)
     }
 
     private fun createViewModel(): SplashViewModel {
