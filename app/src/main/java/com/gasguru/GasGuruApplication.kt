@@ -7,6 +7,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.gasguru.composeApp.di.initKoin
+import com.gasguru.core.data.analytics.SuperPropertiesSyncManager
 import com.gasguru.core.data.sync.SyncManager
 import com.gasguru.core.notifications.NotificationService
 import com.gasguru.di.appModule
@@ -25,6 +26,7 @@ import com.microsoft.clarity.models.LogLevel as ClarityLogLevel
 class GasGuruApplication : Application() {
 
     private val syncManager: SyncManager by inject()
+    private val superPropertiesSyncManager: SuperPropertiesSyncManager by inject()
     private val pushNotificationService: NotificationService by inject()
     private val widgetFavoriteSyncManager: WidgetFavoriteSyncManager by inject()
 
@@ -72,6 +74,7 @@ class GasGuruApplication : Application() {
 
     private fun initSyncManager() {
         syncManager.execute()
+        superPropertiesSyncManager.execute()
     }
 
     private fun initStationSync() {
