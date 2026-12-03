@@ -1,5 +1,6 @@
 package com.gasguru.navigation.deeplink
 
+import com.gasguru.navigation.manager.DetailStationSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,14 +11,14 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class DeepLinkStateHolder {
 
-    private val _pendingStationId = MutableStateFlow<Int?>(null)
-    val pendingStationId: StateFlow<Int?> = _pendingStationId.asStateFlow()
+    private val _pendingStation = MutableStateFlow<PendingStationDeepLink?>(null)
+    val pendingStation: StateFlow<PendingStationDeepLink?> = _pendingStation.asStateFlow()
 
-    fun setPendingStationId(stationId: Int) {
-        _pendingStationId.value = stationId
+    fun setPendingStation(stationId: Int, source: DetailStationSource) {
+        _pendingStation.value = PendingStationDeepLink(stationId = stationId, source = source)
     }
 
     fun clear() {
-        _pendingStationId.value = null
+        _pendingStation.value = null
     }
 }

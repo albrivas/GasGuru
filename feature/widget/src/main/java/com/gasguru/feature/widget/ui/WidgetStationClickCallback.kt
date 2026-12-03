@@ -25,11 +25,14 @@ class WidgetStationClickCallback : ActionCallback, KoinComponent {
             setClassName(context.packageName, "com.gasguru.MainActivity")
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("station_id", stationId.toString())
+            putExtra(OPEN_SOURCE_EXTRA, OPEN_SOURCE_WIDGET)
         }
         context.startActivity(intent)
     }
 
     companion object {
         val stationIdKey = ActionParameters.Key<Int>("station_id")
+        const val OPEN_SOURCE_EXTRA = "open_source"
+        const val OPEN_SOURCE_WIDGET = "widget"
     }
 }
