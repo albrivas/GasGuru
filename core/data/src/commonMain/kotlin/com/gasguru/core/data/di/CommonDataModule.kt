@@ -48,6 +48,7 @@ fun commonDataModule() = module {
             priceAlertDao = get(),
             networkMonitor = get(),
             analyticsHelper = get(),
+            applicationScope = get(named(KoinQualifiers.APPLICATION_SCOPE)),
         )
     }
 

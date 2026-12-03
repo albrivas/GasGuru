@@ -27,15 +27,13 @@ import com.gasguru.core.supabase.model.SupabaseFuelStation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 
@@ -49,12 +47,12 @@ class OfflineFuelStationRepository(
     private val priceAlertDao: PriceAlertDao,
     private val networkMonitor: NetworkMonitor,
     private val analyticsHelper: AnalyticsHelper,
+    private val applicationScope: CoroutineScope,
 ) : FuelStationRepository {
 
-    private val defaultScope = CoroutineScope(defaultDispatcher + SupervisorJob())
-
+    // Runs in the application scope so the download survives the caller (e.g. a cleared ViewModel) being cancelled.
     override suspend fun addAllStations() {
-        defaultScope.launch {
+        applicationScope.async(context = ioDispatcher) {
             remoteDataSource.getListFuelStations().fold(
                 ifLeft = { networkError -> trackFetchFailureIfOnline(networkError = networkError) },
                 ifRight = { stations ->
@@ -64,9 +62,7 @@ class OfflineFuelStationRepository(
                     offlineUserDataRepository.updateLastUpdate()
                 },
             )
-
-            defaultScope.cancel()
-        }
+        }.await()
     }
 
     // Failures without connectivity are expected and would hide real backend errors.

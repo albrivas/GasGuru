@@ -22,6 +22,7 @@ import com.gasguru.core.testing.fakes.data.database.FakeVehicleDao
 import com.gasguru.core.testing.fakes.data.network.FakeNetworkMonitor
 import com.gasguru.core.testing.fakes.data.network.FakeRemoteDataSource
 import com.gasguru.core.testing.fakes.data.user.FakeUserDataRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -148,11 +149,37 @@ class SplashViewModelTest {
         )
 
         advanceUntilIdle()
+        val callsBeforeUpdate = fakeRemoteDataSource.getListFuelStationsCalls
 
         sut.updateFuelStations()
         advanceUntilIdle()
 
-        assertEquals(1, fakeRemoteDataSource.getListFuelStationsCalls)
+        assertEquals(callsBeforeUpdate + 1, fakeRemoteDataSource.getListFuelStationsCalls)
+    }
+
+    @Test
+    @DisplayName(
+        """
+        GIVEN old last update and a completed refresh
+        WHEN user data changes afterwards
+        THEN does not trigger another refresh
+    """,
+    )
+    fun doesNotKeepCollectingUserDataAfterRefresh() = runTest {
+        val outdatedUserData = UserData(
+            isOnboardingSuccess = true,
+            lastUpdate = Clock.System.now().toEpochMilliseconds() - 31.minutes.inWholeMilliseconds,
+        )
+        fakeUserDataRepository.setUserData(outdatedUserData)
+        advanceUntilIdle()
+        sut.updateFuelStations()
+        advanceUntilIdle()
+        val callsAfterRefresh = fakeRemoteDataSource.getListFuelStationsCalls
+
+        fakeUserDataRepository.setUserData(outdatedUserData.copy(themeMode = ThemeMode.DARK))
+        advanceUntilIdle()
+
+        assertEquals(callsAfterRefresh, fakeRemoteDataSource.getListFuelStationsCalls)
     }
 
     private fun createViewModel(): SplashViewModel {
@@ -171,6 +198,7 @@ class SplashViewModelTest {
             priceAlertDao = fakePriceAlertDao,
             networkMonitor = FakeNetworkMonitor(),
             analyticsHelper = NoOpAnalyticsHelper(),
+            applicationScope = CoroutineScope(context = Dispatchers.Main),
         )
 
         return SplashViewModel(

@@ -501,6 +501,7 @@ class DetailStationViewModelTest : CoroutineTest() {
             priceAlertDao = fakePriceAlertDao,
             networkMonitor = FakeNetworkMonitor(),
             analyticsHelper = NoOpAnalyticsHelper(),
+            applicationScope = kotlinx.coroutines.CoroutineScope(context = kotlinx.coroutines.Dispatchers.Main),
         )
 
         return DetailStationViewModel(
