@@ -10,10 +10,12 @@ sealed interface NavigationDestination {
      * Navigate to station detail screen.
      *
      * @param idServiceStation The ID of the station to display
+     * @param source Entry point that opened the detail, reported to analytics
      * @param presentAsDialog Whether to present as a dialog or full screen
      */
     data class DetailStation(
         val idServiceStation: Int,
+        val source: DetailStationSource,
         val presentAsDialog: Boolean = false,
     ) : NavigationDestination
 

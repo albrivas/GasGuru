@@ -168,9 +168,9 @@ class AnalyticsEventCategoriesTest {
     )
 
     @Test
-    fun priceAlertTriggeredMapsToStationDetail() = assertEquals(
+    fun stationNavigationOpenedMapsToStationDetail() = assertEquals(
         AnalyticsEvent.Categories.STATION_DETAIL,
-        AnalyticsEvent.Categories.fromType(AnalyticsEvent.Types.PRICE_ALERT_TRIGGERED),
+        AnalyticsEvent.Categories.fromType(AnalyticsEvent.Types.STATION_NAVIGATION_OPENED),
     )
 
     @Test
@@ -183,6 +183,22 @@ class AnalyticsEventCategoriesTest {
     fun inAppReviewFailedMapsToStationDetail() = assertEquals(
         AnalyticsEvent.Categories.STATION_DETAIL,
         AnalyticsEvent.Categories.fromType(AnalyticsEvent.Types.IN_APP_REVIEW_FAILED),
+    )
+
+    // endregion
+
+    // region Search
+
+    @Test
+    fun searchPerformedMapsToSearch() = assertEquals(
+        AnalyticsEvent.Categories.SEARCH,
+        AnalyticsEvent.Categories.fromType(AnalyticsEvent.Types.SEARCH_PERFORMED),
+    )
+
+    @Test
+    fun searchPlaceSelectedMapsToSearch() = assertEquals(
+        AnalyticsEvent.Categories.SEARCH,
+        AnalyticsEvent.Categories.fromType(AnalyticsEvent.Types.SEARCH_PLACE_SELECTED),
     )
 
     // endregion

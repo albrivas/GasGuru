@@ -32,10 +32,12 @@ class NavigationHandler(private val navController: NavController) {
                     if (destination.presentAsDialog) {
                         navController.navigateToDetailStationAsDialog(
                             idServiceStation = destination.idServiceStation,
+                            source = destination.source,
                         )
                     } else {
                         navController.navigateToDetailStation(
                             idServiceStation = destination.idServiceStation,
+                            source = destination.source,
                         )
                     }
                 }

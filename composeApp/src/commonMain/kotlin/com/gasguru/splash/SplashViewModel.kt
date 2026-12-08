@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
@@ -29,12 +30,11 @@ class SplashViewModel(
     }
 
     fun updateFuelStations() = viewModelScope.launch(ioDispatcher) {
-        userData().catch {
+        val user = userData().catch {
             getFuelStations() // Is first installation
-        }.collect { user ->
-            if (!isTimestampWithin30Minutes(user.lastUpdate)) {
-                getFuelStations()
-            }
+        }.firstOrNull()
+        if (user != null && !isTimestampWithin30Minutes(user.lastUpdate)) {
+            getFuelStations()
         }
     }
 

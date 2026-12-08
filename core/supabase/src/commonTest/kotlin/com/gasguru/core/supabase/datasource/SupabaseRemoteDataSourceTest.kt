@@ -1,7 +1,5 @@
 package com.gasguru.core.supabase.datasource
 
-import com.gasguru.core.analytics.AnalyticsEvent
-import com.gasguru.core.supabase.fakes.FakeAnalyticsHelper
 import com.gasguru.core.supabase.stubs.StubsSupabaseResponse
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
@@ -17,14 +15,12 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class SupabaseRemoteDataSourceTest {
 
     private lateinit var mockEngine: MockEngine
     private lateinit var sut: SupabaseRemoteDataSource
-    private val analyticsHelper = FakeAnalyticsHelper()
 
     @BeforeTest
     fun setUp() {
@@ -43,7 +39,6 @@ class SupabaseRemoteDataSourceTest {
                 install(Postgrest)
                 httpEngine = mockEngine
             },
-            analyticsHelper = analyticsHelper,
         )
     }
 
@@ -64,17 +59,6 @@ class SupabaseRemoteDataSourceTest {
         val actual = buildSutWithError().getListFuelStations()
 
         assertTrue(actual.isLeft())
-    }
-
-    @Test
-    fun fuelStationErrorLogsAnalyticsEvent() = runTest {
-        buildSutWithError().getListFuelStations()
-
-        val loggedEvent = analyticsHelper.loggedEvents.firstOrNull()
-        assertNotNull(loggedEvent)
-        assertEquals(AnalyticsEvent.Types.API_STATIONS_FETCH_FAILED, loggedEvent.type)
-        assertTrue(loggedEvent.extras.any { param -> param.key == AnalyticsEvent.ParamKeys.ERROR_TYPE })
-        assertTrue(loggedEvent.extras.any { param -> param.key == AnalyticsEvent.ParamKeys.ERROR_MESSAGE })
     }
 
     @Test
@@ -112,6 +96,5 @@ class SupabaseRemoteDataSourceTest {
                 )
             }
         },
-        analyticsHelper = analyticsHelper,
     )
 }

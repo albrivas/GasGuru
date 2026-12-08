@@ -3,6 +3,7 @@ package com.gasguru.composeApp.di
 import com.gasguru.composeApp.bridge.IosBridge
 import com.gasguru.core.common.coroutineModule
 import com.gasguru.core.components.searchbar.di.searchBarModule
+import com.gasguru.core.data.analytics.SuperPropertiesSyncManager
 import com.gasguru.core.data.di.commonDataModule
 import com.gasguru.core.data.di.iosDataModule
 import com.gasguru.core.data.sync.SyncManager
@@ -63,5 +64,6 @@ fun initKoin(platformModules: List<Module>): IosBridge {
         )
     }.koin
     koin.get<SyncManager>().execute()
+    koin.get<SuperPropertiesSyncManager>().execute()
     return koin.get<IosBridge>()
 }

@@ -8,4 +8,5 @@ import kotlin.native.ObjCName
 interface IosBridge {
     fun handlePushTap(stationId: Int)
     fun refreshStations(onComplete: (Boolean) -> Unit)
+    fun trackAppOpened(fromNotification: Boolean)
 }

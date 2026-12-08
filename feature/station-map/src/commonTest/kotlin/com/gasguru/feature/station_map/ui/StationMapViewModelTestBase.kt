@@ -35,11 +35,13 @@ import com.gasguru.core.testing.fakes.data.database.FakeUserDataDao
 import com.gasguru.core.testing.fakes.data.database.FakeVehicleDao
 import com.gasguru.core.testing.fakes.data.filter.FakeFilterRepository
 import com.gasguru.core.testing.fakes.data.location.FakeLocationTracker
+import com.gasguru.core.testing.fakes.data.network.FakeNetworkMonitor
 import com.gasguru.core.testing.fakes.data.network.FakeRemoteDataSource
 import com.gasguru.core.testing.fakes.data.places.FakePlacesRepository
 import com.gasguru.core.testing.fakes.data.route.FakeRoutesRepository
 import com.gasguru.core.testing.fakes.data.user.FakeUserDataRepository
 import com.gasguru.feature.station_map.ui.model.GeoBounds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -123,6 +125,9 @@ abstract class StationMapViewModelTestBase : CoroutineTest() {
             offlineUserDataRepository = offlineUserDataRepository,
             favoriteStationDao = fakeFavoriteStationDao,
             priceAlertDao = fakePriceAlertDao,
+            networkMonitor = FakeNetworkMonitor(),
+            analyticsHelper = NoOpAnalyticsHelper(),
+            applicationScope = CoroutineScope(context = Dispatchers.Main),
         )
     }
 
