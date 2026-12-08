@@ -1,2 +1,2 @@
-- Move the map and tap "Search this area" to see the stations there
-- Press and hold anywhere on the map to drop a pin and find stations nearby
+- The map sheet no longer covers the filter chips
+- Fixed an issue where stations stopped refreshing after the first load

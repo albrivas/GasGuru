@@ -1,2 +1,2 @@
-- Mueve el mapa y pulsa «Buscar en esta zona» para ver las gasolineras que hay allí
-- Mantén pulsado cualquier punto del mapa para colocar un pin y ver las gasolineras cercanas
+- El panel del mapa ya no tapa los filtros
+- Corregido un error por el que las gasolineras dejaban de actualizarse tras la primera carga
