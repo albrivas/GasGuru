@@ -35,6 +35,7 @@ import com.gasguru.core.testing.fakes.data.database.FakeUserDataDao
 import com.gasguru.core.testing.fakes.data.database.FakeVehicleDao
 import com.gasguru.core.testing.fakes.data.filter.FakeFilterRepository
 import com.gasguru.core.testing.fakes.data.location.FakeLocationTracker
+import com.gasguru.core.testing.fakes.data.network.FakeNetworkMonitor
 import com.gasguru.core.testing.fakes.data.network.FakeRemoteDataSource
 import com.gasguru.core.testing.fakes.data.places.FakePlacesRepository
 import com.gasguru.core.testing.fakes.data.route.FakeRoutesRepository
@@ -124,6 +125,8 @@ abstract class StationMapViewModelTestBase : CoroutineTest() {
             offlineUserDataRepository = offlineUserDataRepository,
             favoriteStationDao = fakeFavoriteStationDao,
             priceAlertDao = fakePriceAlertDao,
+            networkMonitor = FakeNetworkMonitor(),
+            analyticsHelper = NoOpAnalyticsHelper(),
             applicationScope = CoroutineScope(context = Dispatchers.Main),
         )
     }

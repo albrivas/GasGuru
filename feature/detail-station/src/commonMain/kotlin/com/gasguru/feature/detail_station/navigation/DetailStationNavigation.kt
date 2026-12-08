@@ -8,16 +8,28 @@ import androidx.navigation.compose.dialog
 import com.gasguru.core.ui.ConfigureDialogSystemBars
 import com.gasguru.core.ui.fullScreenDialogProperties
 import com.gasguru.feature.detail_station.ui.DetailStationScreenRoute
+import com.gasguru.navigation.manager.DetailStationSource
 
-fun NavController.navigateToDetailStation(idServiceStation: Int, navOptions: NavOptions? = null) {
-    navigate(DetailStationRoute(idServiceStation), navOptions)
+fun NavController.navigateToDetailStation(
+    idServiceStation: Int,
+    source: DetailStationSource,
+    navOptions: NavOptions? = null,
+) {
+    navigate(
+        route = DetailStationRoute(idServiceStation = idServiceStation, source = source.analyticsValue),
+        navOptions = navOptions,
+    )
 }
 
 fun NavController.navigateToDetailStationAsDialog(
     idServiceStation: Int,
+    source: DetailStationSource,
     navOptions: NavOptions? = null,
 ) {
-    navigate(DetailStationDialogRoute(idServiceStation), navOptions)
+    navigate(
+        route = DetailStationDialogRoute(idServiceStation = idServiceStation, source = source.analyticsValue),
+        navOptions = navOptions,
+    )
 }
 
 fun NavGraphBuilder.detailStationScreen() {

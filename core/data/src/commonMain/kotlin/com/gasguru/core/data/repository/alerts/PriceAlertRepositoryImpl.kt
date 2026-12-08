@@ -9,6 +9,7 @@ import com.gasguru.core.database.model.ModificationType
 import com.gasguru.core.database.model.PriceAlertEntity
 import com.gasguru.core.notifications.OneSignalManager
 import com.gasguru.core.supabase.SupabaseManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 class PriceAlertRepositoryImpl(
@@ -75,12 +76,10 @@ class PriceAlertRepositoryImpl(
             supabaseManager.removePriceAlert(stationId = existingAlert.stationId)
             priceAlertDao.deleteByStationId(stationId = existingAlert.stationId)
         } catch (exception: Exception) {
+            if (exception is CancellationException) throw exception
             // Server delete failed → keep it as a DELETE pending record so sync() retries it,
             // instead of losing track of it after an optimistic local delete.
-            analyticsHelper.trackAlertsSyncFailed(
-                errorMessage = exception.message.orEmpty(),
-                errorType = exception::class.simpleName.orEmpty(),
-            )
+            analyticsHelper.trackAlertsSyncFailed(exception = exception)
             markAsPendingDelete(existingAlert = existingAlert)
         }
     }
@@ -131,10 +130,8 @@ class PriceAlertRepositoryImpl(
 
             true
         } catch (exception: Exception) {
-            analyticsHelper.trackAlertsSyncFailed(
-                errorMessage = exception.message.orEmpty(),
-                errorType = exception::class.simpleName.orEmpty(),
-            )
+            if (exception is CancellationException) throw exception
+            analyticsHelper.trackAlertsSyncFailed(exception = exception)
             false
         }
     }

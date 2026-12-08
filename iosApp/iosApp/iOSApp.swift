@@ -18,6 +18,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 
     private var bridge: IosBridge?
     private var pushService: PushNotificationServiceIos?
+    private var foregroundObserver: NSObjectProtocol?
 
     func application(
         _ application: UIApplication,
@@ -27,11 +28,27 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         initKoin(launchOptions: launchOptions)
         registerBackgroundTasks()
         scheduleStationSync()
+        trackColdStart(launchOptions: launchOptions)
         return true
     }
 
     func applicationDidEnterBackground(_ application: UIApplication) {
         scheduleStationSync()
+    }
+
+    // MARK: - Analytics
+
+    private func trackColdStart(launchOptions: [UIApplication.LaunchOptionsKey: Any]?) {
+        bridge?.trackAppOpened(fromNotification: launchOptions?[.remoteNotification] != nil)
+
+        // Notification (not the delegate callback) because scene-based apps do not receive applicationWillEnterForeground.
+        foregroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willEnterForegroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.bridge?.trackAppOpened(fromNotification: false)
+        }
     }
 
     // MARK: - Koin

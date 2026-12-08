@@ -117,6 +117,7 @@ import com.gasguru.feature.station_map.platform.PlatformMapView
 import com.gasguru.feature.station_map.platform.rememberLocationPermissionState
 import com.gasguru.navigation.LocalDeepLinkStateHolder
 import com.gasguru.navigation.LocalNavigationManager
+import com.gasguru.navigation.manager.DetailStationSource
 import com.gasguru.navigation.manager.NavigationDestination
 import com.gasguru.navigation.models.RoutePlanArgs
 import kotlinx.coroutines.FlowPreview
@@ -138,16 +139,17 @@ fun StationMapScreenRoute(
     val tabState by viewModel.tabState.collectAsStateWithLifecycle()
 
     val deepLinkStateHolder = LocalDeepLinkStateHolder.current
-    val pendingStationId by deepLinkStateHolder.pendingStationId.collectAsStateWithLifecycle()
+    val pendingStation by deepLinkStateHolder.pendingStation.collectAsStateWithLifecycle()
 
-    LaunchedEffect(key1 = pendingStationId) {
-        val stationId = pendingStationId ?: return@LaunchedEffect
+    LaunchedEffect(key1 = pendingStation) {
+        val deepLink = pendingStation ?: return@LaunchedEffect
         snapshotFlow { state.loading to state.mapStations }
             .first { (isLoading, stations) -> !isLoading && stations.isNotEmpty() }
         deepLinkStateHolder.clear()
         navigationManager.navigateTo(
             destination = NavigationDestination.DetailStation(
-                idServiceStation = stationId,
+                idServiceStation = deepLink.stationId,
+                source = deepLink.source,
                 presentAsDialog = true,
             ),
         )
@@ -215,6 +217,7 @@ fun StationMapScreenRoute(
             navigationManager.navigateTo(
                 destination = NavigationDestination.DetailStation(
                     idServiceStation = stationId,
+                    source = DetailStationSource.MAP,
                     presentAsDialog = true,
                 )
             )

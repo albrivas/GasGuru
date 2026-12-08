@@ -29,6 +29,9 @@
     volatile <fields>;
 }
 
+# Exception class names: analytics sends `error_type` = simpleName, unreadable if obfuscated
+-keepnames class * extends java.lang.Throwable
+
 # Splash Screen
 -keep class androidx.core.splashscreen.** { *; }
 

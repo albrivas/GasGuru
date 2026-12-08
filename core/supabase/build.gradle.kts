@@ -44,7 +44,6 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.io.arrow.kt.arrow.core)
-                implementation(projects.core.analytics)
             }
         }
         androidMain.dependencies {

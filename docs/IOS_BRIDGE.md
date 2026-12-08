@@ -70,7 +70,7 @@ class IosBridgeImpl(
 ) : IosBridge {
 
     override fun handlePushTap(stationId: Int) {
-        deepLinkStateHolder.setPendingStationId(stationId = stationId)
+        deepLinkStateHolder.setPendingStation(stationId = stationId, source = DetailStationSource.NOTIFICATION)
     }
 
     override fun handleDeepLink(url: String) {
@@ -111,6 +111,7 @@ Swift ve el nuevo método automáticamente en el protocolo ObjC — compilar `co
 |--------|-------------|-------|
 | `handlePushTap(stationId: Int)` | Tap en push notification → abre detalle de estación | `PushNotificationServiceIos.onClick` |
 | `refreshStations(onComplete: (Boolean) -> Unit)` | Refresca la DB de estaciones en background; llama al callback con `true`/`false` en Main thread | `AppDelegate.handleStationSync(_:)` via `BGTaskScheduler` |
+| `trackAppOpened(fromNotification: Boolean)` | Envía `app_opened` con source `notification` o `direct` | `AppDelegate.trackColdStart(launchOptions:)` (cold start) y observer de `willEnterForegroundNotification` |
 
 ---
 
@@ -139,7 +140,7 @@ Valida que `IosBridgeImpl` despacha correctamente al `DeepLinkStateHolder`:
 ./gradlew :composeApp:jvmTest
 ```
 
-Cubre: `handlePushTap` → `setPendingStationId`. No cubre la capa Swift ni OneSignal.
+Cubre: `handlePushTap` → `setPendingStation` con source `NOTIFICATION`. No cubre la capa Swift ni OneSignal.
 
 ### Nivel 2 — Debug shortcut en simulador (sin dispositivo, sin push real)
 

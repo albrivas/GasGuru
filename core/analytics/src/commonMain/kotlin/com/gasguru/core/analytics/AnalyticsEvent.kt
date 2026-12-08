@@ -52,6 +52,7 @@ data class AnalyticsEvent(
         const val PRICE_ALERT_DISABLED = "price_alert_disabled"
         const val IN_APP_REVIEW_COMPLETED = "in_app_review_completed"
         const val IN_APP_REVIEW_FAILED = "in_app_review_failed"
+        const val STATION_NAVIGATION_OPENED = "station_navigation_opened"
 
         // Search
         const val SEARCH_PERFORMED = "search_performed"
@@ -84,9 +85,6 @@ data class AnalyticsEvent(
         const val AUTO_FAVORITE_STATIONS_OPENED = "auto_favorite_stations_opened"
         const val AUTO_STATION_NAVIGATION_STARTED = "auto_station_navigation_started"
         const val AUTO_FAVORITE_SORT_SELECTED = "auto_favorite_sort_selected"
-
-        // Price alerts
-        const val PRICE_ALERT_TRIGGERED = "price_alert_triggered"
     }
 
     object Categories {
@@ -95,6 +93,7 @@ data class AnalyticsEvent(
         const val VEHICLE = "vehicle"
         const val MAP = "map"
         const val STATION_DETAIL = "station_detail"
+        const val SEARCH = "search"
         const val ROUTE_PLANNER = "route_planner"
         const val SYNC = "sync"
         const val API = "api"
@@ -138,7 +137,12 @@ data class AnalyticsEvent(
             Types.PRICE_ALERT_DISABLED,
             Types.IN_APP_REVIEW_COMPLETED,
             Types.IN_APP_REVIEW_FAILED,
+            Types.STATION_NAVIGATION_OPENED,
             -> STATION_DETAIL
+
+            Types.SEARCH_PERFORMED,
+            Types.SEARCH_PLACE_SELECTED,
+            -> SEARCH
 
             Types.ROUTE_PLANNER_DESTINATION_SET,
             Types.ROUTE_PLANNER_DESTINATIONS_SWAPPED,
@@ -165,9 +169,6 @@ data class AnalyticsEvent(
             Types.AUTO_STATION_NAVIGATION_STARTED,
             Types.AUTO_FAVORITE_SORT_SELECTED,
             -> AUTO
-
-            Types.PRICE_ALERT_TRIGGERED,
-            -> STATION_DETAIL
 
             else -> UNKNOWN
         }
@@ -198,5 +199,8 @@ data class AnalyticsEvent(
         const val ERROR_MESSAGE = "error_message"
         const val ERROR_TYPE = "error_type"
         const val NOTIFICATION_TYPE = "notification_type"
+        const val MAPS_APP = "maps_app"
+        const val QUERY_LENGTH = "query_length"
+        const val RESULT_COUNT = "result_count"
     }
 }

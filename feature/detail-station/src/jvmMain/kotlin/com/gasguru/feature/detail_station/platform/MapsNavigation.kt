@@ -5,5 +5,8 @@ import androidx.compose.runtime.remember
 import com.gasguru.core.model.data.LatLng
 
 @Composable
-actual fun rememberNavigateToMapsAction(stationName: String): (LatLng) -> Unit =
+actual fun rememberNavigateToMapsAction(
+    stationName: String,
+    onMapsAppOpened: (MapsApp) -> Unit,
+): (LatLng) -> Unit =
     remember { { _ -> } }

@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gasguru.core.analytics.AnalyticsHelper
+import com.gasguru.core.components.searchbar.analytics.trackSearchPerformed
+import com.gasguru.core.components.searchbar.analytics.trackSearchPlaceSelected
 import com.gasguru.core.components.searchbar.state.GasGuruSearchBarEvent
 import com.gasguru.core.components.searchbar.state.SearchResultUiState
 import com.gasguru.core.domain.places.GetPlacesUseCase
@@ -46,6 +48,7 @@ class GasGuruSearchBarViewModel(
                 flowOf(SearchResultUiState.EmptyQuery)
             } else {
                 getPlacesUseCase(query).map { predictions ->
+                    analyticsHelper.trackSearchPerformed(queryLength = query.length, resultCount = predictions.size)
                     if (predictions.isEmpty()) {
                         SearchResultUiState.EmptySearchResult
                     } else {
@@ -85,6 +88,7 @@ class GasGuruSearchBarViewModel(
     }
 
     private fun insertRecentSearch(searchQuery: SearchPlace) = viewModelScope.launch {
+        analyticsHelper.trackSearchPlaceSelected()
         insertRecentSearchQueryUseCase(placeId = searchQuery.id, name = searchQuery.name)
     }
 }

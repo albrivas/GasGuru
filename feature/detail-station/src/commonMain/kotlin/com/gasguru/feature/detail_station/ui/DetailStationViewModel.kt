@@ -25,9 +25,12 @@ import com.gasguru.feature.detail_station.analytics.trackPriceAlertDisabled
 import com.gasguru.feature.detail_station.analytics.trackPriceAlertEnabled
 import com.gasguru.feature.detail_station.analytics.trackStationDetailViewed
 import com.gasguru.feature.detail_station.analytics.trackStationFavorited
+import com.gasguru.feature.detail_station.analytics.trackStationNavigationOpened
 import com.gasguru.feature.detail_station.analytics.trackStationShared
 import com.gasguru.feature.detail_station.analytics.trackStationUnfavorited
 import com.gasguru.feature.detail_station.analytics.trackVehicleSwitched
+import com.gasguru.feature.detail_station.platform.MapsApp
+import com.gasguru.navigation.manager.DetailStationSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,6 +58,7 @@ class DetailStationViewModel(
 ) : ViewModel() {
 
     private val id: Int = checkNotNull(savedStateHandle["idServiceStation"])
+    private val source: String = savedStateHandle["source"] ?: DetailStationSource.MAP.analyticsValue
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val fuelStation: StateFlow<DetailStationUiState> = getLastKnownLocationUseCase()
@@ -114,6 +118,7 @@ class DetailStationViewModel(
                 brand = station.brandStationBrandsType.name,
                 isFavorite = station.isFavorite,
                 hasPriceAlert = station.hasPriceAlert,
+                source = source,
             )
         }
     }
@@ -133,6 +138,8 @@ class DetailStationViewModel(
             }
 
             DetailStationEvent.ShareStation -> onShareStation()
+
+            is DetailStationEvent.OpenNavigation -> onOpenNavigation(mapsApp = event.mapsApp)
         }
     }
 
@@ -164,6 +171,15 @@ class DetailStationViewModel(
     private fun onShareStation() {
         val station = currentStation()
         station?.let { analyticsHelper.trackStationShared(brand = it.brandStationBrandsType.name) }
+    }
+
+    private fun onOpenNavigation(mapsApp: MapsApp) {
+        currentStation()?.let { station ->
+            analyticsHelper.trackStationNavigationOpened(
+                brand = station.brandStationBrandsType.name,
+                mapsApp = mapsApp.analyticsValue,
+            )
+        }
     }
 
     private fun onPriceAlertClick(isEnabled: Boolean) = viewModelScope.launch {

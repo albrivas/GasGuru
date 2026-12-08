@@ -2,6 +2,8 @@ package com.gasguru.data
 
 import app.cash.turbine.test
 import arrow.core.Either
+import arrow.core.left
+import com.gasguru.core.analytics.AnalyticsEvent
 import com.gasguru.core.data.repository.stations.OfflineFuelStationRepository
 import com.gasguru.core.database.model.FuelStationEntity
 import com.gasguru.core.model.data.FuelType
@@ -12,10 +14,13 @@ import com.gasguru.core.model.data.PriceCategory
 import com.gasguru.core.model.data.UserData
 import com.gasguru.core.model.data.Vehicle
 import com.gasguru.core.model.data.VehicleType
+import com.gasguru.core.supabase.model.NetworkError
 import com.gasguru.core.supabase.model.SupabaseFuelStation
+import com.gasguru.core.testing.fakes.analytics.FakeAnalyticsHelper
 import com.gasguru.core.testing.fakes.data.database.FakeFavoriteStationDao
 import com.gasguru.core.testing.fakes.data.database.FakeFuelStationDao
 import com.gasguru.core.testing.fakes.data.database.FakePriceAlertDao
+import com.gasguru.core.testing.fakes.data.network.FakeNetworkMonitor
 import com.gasguru.core.testing.fakes.data.network.FakeRemoteDataSource
 import com.gasguru.core.testing.fakes.data.user.FakeUserDataRepository
 import kotlinx.coroutines.CompletableDeferred
@@ -42,6 +47,8 @@ class OfflineFuelStationRepositoryTest {
         dispatcher: TestDispatcher,
         fuelStationDao: FakeFuelStationDao = FakeFuelStationDao(initialStations = stations),
         remoteDataSource: FakeRemoteDataSource = FakeRemoteDataSource(),
+        networkMonitor: FakeNetworkMonitor = FakeNetworkMonitor(),
+        analyticsHelper: FakeAnalyticsHelper = FakeAnalyticsHelper(),
         applicationScope: CoroutineScope = CoroutineScope(context = dispatcher),
     ): OfflineFuelStationRepository = OfflineFuelStationRepository(
         fuelStationDao = fuelStationDao,
@@ -63,6 +70,8 @@ class OfflineFuelStationRepositoryTest {
         ),
         favoriteStationDao = FakeFavoriteStationDao(),
         priceAlertDao = FakePriceAlertDao(),
+        networkMonitor = networkMonitor,
+        analyticsHelper = analyticsHelper,
         applicationScope = applicationScope,
     )
 
@@ -81,6 +90,8 @@ class OfflineFuelStationRepositoryTest {
             offlineUserDataRepository = FakeUserDataRepository(),
             favoriteStationDao = FakeFavoriteStationDao(),
             priceAlertDao = FakePriceAlertDao(),
+            networkMonitor = FakeNetworkMonitor(),
+            analyticsHelper = FakeAnalyticsHelper(),
             applicationScope = backgroundScope,
         )
 
@@ -127,6 +138,46 @@ class OfflineFuelStationRepositoryTest {
         assertTrue(callerJob.isCancelled)
         assertEquals(expected = listOf(1), actual = storedStations.map { it.idServiceStation })
     }
+
+    @Test
+    fun addAllStations_whenFetchFailsWhileOnline_tracksSanitizedApiError() = runTest {
+        val analyticsHelper = FakeAnalyticsHelper()
+        val sut = buildRepository(
+            stations = emptyList(),
+            dispatcher = UnconfinedTestDispatcher(testScheduler),
+            remoteDataSource = FakeRemoteDataSource(result = fetchError()),
+            networkMonitor = FakeNetworkMonitor(initialOnline = true),
+            analyticsHelper = analyticsHelper,
+        )
+
+        sut.addAllStations()
+
+        val trackedEvent = analyticsHelper.eventsOfType(AnalyticsEvent.Types.API_STATIONS_FETCH_FAILED).single()
+        val errorMessage = trackedEvent.extras.first { param ->
+            param.key == AnalyticsEvent.ParamKeys.ERROR_MESSAGE
+        }.value
+        assertEquals(expected = "Request timeout [url=<url>", actual = errorMessage)
+    }
+
+    @Test
+    fun addAllStations_whenFetchFailsWhileOffline_doesNotTrackApiError() = runTest {
+        val analyticsHelper = FakeAnalyticsHelper()
+        val sut = buildRepository(
+            stations = emptyList(),
+            dispatcher = UnconfinedTestDispatcher(testScheduler),
+            remoteDataSource = FakeRemoteDataSource(result = fetchError()),
+            networkMonitor = FakeNetworkMonitor(initialOnline = false),
+            analyticsHelper = analyticsHelper,
+        )
+
+        sut.addAllStations()
+
+        assertTrue(analyticsHelper.loggedEvents.isEmpty())
+    }
+
+    private fun fetchError() = NetworkError(
+        exception = IllegalStateException("Request timeout [url=https://fake.supabase.co/rest/v1/fuel_stations]"),
+    ).left()
 
     @Test
     fun getFuelStationByLocation_withOpen24hAndNearerClosedStations_closedStationsDoNotConsumeQuota() =
