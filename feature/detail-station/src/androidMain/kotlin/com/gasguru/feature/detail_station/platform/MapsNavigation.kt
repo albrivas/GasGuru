@@ -9,7 +9,10 @@ import com.gasguru.core.model.data.LatLng
 
 @SuppressLint("QueryPermissionsNeeded")
 @Composable
-actual fun rememberNavigateToMapsAction(stationName: String): (LatLng) -> Unit {
+actual fun rememberNavigateToMapsAction(
+    stationName: String,
+    onMapsAppOpened: (MapsApp) -> Unit,
+): (LatLng) -> Unit {
     val context = LocalContext.current
     return { location ->
         val lat = location.latitude
@@ -32,5 +35,7 @@ actual fun rememberNavigateToMapsAction(stationName: String): (LatLng) -> Unit {
             putExtra(Intent.EXTRA_INITIAL_INTENTS, intents.toTypedArray())
         }
         context.startActivity(chooser)
+        // The Android chooser does not report which app the user picks.
+        onMapsAppOpened(MapsApp.SYSTEM_CHOOSER)
     }
 }

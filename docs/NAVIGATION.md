@@ -37,6 +37,7 @@ Sealed interface que define todos los destinos posibles de navegación.
 sealed interface NavigationDestination {
     data class DetailStation(
         val idServiceStation: Int,
+        val source: DetailStationSource,
         val presentAsDialog: Boolean = false,
     ) : NavigationDestination
 
@@ -52,6 +53,8 @@ sealed interface NavigationDestination {
 ```
 
 **Nota:** Los destinos representan pantallas/rutas reales. Las acciones de back se modelan como comandos separados (`navigateBack`, `navigateBackWithData`).
+
+**`DetailStationSource`** (`MAP`, `FAVORITES`, `NOTIFICATION`, `WIDGET`) indica desde dónde se abre el detalle. Viaja como `String` en `DetailStationRoute`/`DetailStationDialogRoute` y `DetailStationViewModel` lo envía como `source` en `station_detail_viewed`. Los deep links (push y widget) lo guardan en `DeepLinkStateHolder.pendingStation` junto al id.
 
 ### 3. NavigationCommand
 
@@ -185,6 +188,7 @@ fun MyScreen() {
         navigationManager.navigateTo(
             destination = NavigationDestination.DetailStation(
                 idServiceStation = 123,
+                source = DetailStationSource.MAP,
                 presentAsDialog = true,
             )
         )
@@ -212,6 +216,7 @@ class MyViewModel(
         navigationManager.navigateTo(
             destination = NavigationDestination.DetailStation(
                 idServiceStation = stationId,
+                source = DetailStationSource.MAP,
                 presentAsDialog = true,
             )
         )
@@ -238,7 +243,7 @@ LaunchedEffect(Unit) {
         when (event) {
             is UiEvent.NavigateToDetail -> {
                 navigationManager.navigateTo(
-                    NavigationDestination.DetailStation(event.stationId)
+                    NavigationDestination.DetailStation(idServiceStation = event.stationId, source = DetailStationSource.MAP)
                 )
             }
         }
@@ -257,6 +262,7 @@ Los datos se pasan como parámetros en el `NavigationDestination`:
 navigationManager.navigateTo(
     destination = NavigationDestination.DetailStation(
         idServiceStation = 123,
+        source = DetailStationSource.MAP,
         presentAsDialog = true,
     )
 )

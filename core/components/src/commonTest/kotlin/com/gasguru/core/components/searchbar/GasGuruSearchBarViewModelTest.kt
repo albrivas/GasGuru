@@ -2,7 +2,7 @@ package com.gasguru.core.components.searchbar
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
-import com.gasguru.core.analytics.NoOpAnalyticsHelper
+import com.gasguru.core.analytics.AnalyticsEvent
 import com.gasguru.core.components.searchbar.state.GasGuruSearchBarEvent
 import com.gasguru.core.components.searchbar.state.SearchResultUiState
 import com.gasguru.core.domain.places.GetPlacesUseCase
@@ -12,6 +12,7 @@ import com.gasguru.core.domain.search.InsertRecentSearchQueryUseCase
 import com.gasguru.core.model.data.RecentSearchQuery
 import com.gasguru.core.model.data.SearchPlace
 import com.gasguru.core.testing.CoroutinesTestExtension
+import com.gasguru.core.testing.fakes.analytics.FakeAnalyticsHelper
 import com.gasguru.core.testing.fakes.data.places.FakePlacesRepository
 import com.gasguru.core.testing.fakes.data.search.FakeOfflineRecentSearchRepository
 import com.gasguru.core.ui.RecentSearchQueriesUiState
@@ -32,6 +33,7 @@ class GasGuruSearchBarViewModelTest {
     private lateinit var sut: GasGuruSearchBarViewModel
     private lateinit var placesRepository: FakePlacesRepository
     private lateinit var recentSearchRepository: FakeOfflineRecentSearchRepository
+    private lateinit var analyticsHelper: FakeAnalyticsHelper
 
     @BeforeEach
     fun setUp() {
@@ -53,13 +55,15 @@ class GasGuruSearchBarViewModelTest {
             ),
         )
 
+        analyticsHelper = FakeAnalyticsHelper()
+
         sut = GasGuruSearchBarViewModel(
             savedStateHandle = SavedStateHandle(),
             getPlacesUseCase = GetPlacesUseCase(placesRepository),
             clearRecentSearchQueriesUseCase = ClearRecentSearchQueriesUseCase(recentSearchRepository),
             insertRecentSearchQueryUseCase = InsertRecentSearchQueryUseCase(recentSearchRepository),
             getRecentSearchQueryUseCase = GetRecentSearchQueryUseCase(recentSearchRepository),
-            analyticsHelper = NoOpAnalyticsHelper(),
+            analyticsHelper = analyticsHelper,
         )
     }
 
@@ -228,5 +232,61 @@ class GasGuruSearchBarViewModelTest {
         advanceUntilIdle()
 
         assertTrue(recentSearchRepository.insertedRecentSearches.contains(expectedQuery))
+    }
+
+    @Test
+    @DisplayName(
+        """
+        GIVEN a query with results
+        WHEN the search completes
+        THEN tracks SEARCH_PERFORMED with query length and result count
+        """,
+    )
+    fun tracksSearchPerformed() = runTest {
+        sut.searchResultUiState.test {
+            assertEquals(SearchResultUiState.Loading, awaitItem())
+            assertEquals(SearchResultUiState.EmptyQuery, awaitItem())
+
+            sut.handleEvent(GasGuruSearchBarEvent.UpdateSearchQuery("bar"))
+            assertTrue(awaitItem() is SearchResultUiState.Success)
+        }
+
+        val searchEvent = analyticsHelper.eventsOfType(AnalyticsEvent.Types.SEARCH_PERFORMED).single()
+        val params = searchEvent.extras.associate { param -> param.key to param.value }
+        assertEquals("3", params[AnalyticsEvent.ParamKeys.QUERY_LENGTH])
+        assertEquals("2", params[AnalyticsEvent.ParamKeys.RESULT_COUNT])
+    }
+
+    @Test
+    @DisplayName(
+        """
+        GIVEN a short query
+        WHEN observing results
+        THEN does not track SEARCH_PERFORMED
+        """,
+    )
+    fun doesNotTrackShortQueries() = runTest {
+        sut.searchResultUiState.test {
+            assertEquals(SearchResultUiState.Loading, awaitItem())
+            assertEquals(SearchResultUiState.EmptyQuery, awaitItem())
+        }
+
+        assertTrue(analyticsHelper.eventsOfType(AnalyticsEvent.Types.SEARCH_PERFORMED).isEmpty())
+    }
+
+    @Test
+    @DisplayName(
+        """
+        GIVEN a search result
+        WHEN the user selects it
+        THEN tracks SEARCH_PLACE_SELECTED
+        """,
+    )
+    fun tracksSearchPlaceSelected() = runTest {
+        sut.handleEvent(GasGuruSearchBarEvent.InsertRecentSearch(SearchPlace(name = "Sevilla", id = "99")))
+
+        advanceUntilIdle()
+
+        assertTrue(analyticsHelper.hasEvent(AnalyticsEvent.Types.SEARCH_PLACE_SELECTED))
     }
 }

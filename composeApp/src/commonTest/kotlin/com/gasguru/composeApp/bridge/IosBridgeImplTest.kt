@@ -10,6 +10,8 @@ import com.gasguru.core.model.data.LatLng
 import com.gasguru.core.model.data.MapBounds
 import com.gasguru.core.model.data.OpeningHours
 import com.gasguru.navigation.deeplink.DeepLinkStateHolder
+import com.gasguru.navigation.deeplink.PendingStationDeepLink
+import com.gasguru.navigation.manager.DetailStationSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -29,13 +31,36 @@ import kotlin.test.assertTrue
 class IosBridgeImplTest {
 
     @Test
-    fun handlePushTap_setsPendingStationId() {
+    fun handlePushTap_setsPendingStationFromNotification() {
         val holder = DeepLinkStateHolder()
         val bridge = buildBridge(holder = holder)
 
         bridge.handlePushTap(stationId = 42)
 
-        assertEquals(42, holder.pendingStationId.value)
+        assertEquals(
+            expected = PendingStationDeepLink(stationId = 42, source = DetailStationSource.NOTIFICATION),
+            actual = holder.pendingStation.value,
+        )
+    }
+
+    @Test
+    fun trackAppOpened_fromNotification_logsNotificationSource() {
+        val analyticsHelper = RecordingAnalyticsHelper()
+        val bridge = buildBridge(analyticsHelper = analyticsHelper)
+
+        bridge.trackAppOpened(fromNotification = true)
+
+        assertEquals(expected = "notification", actual = analyticsHelper.appOpenedSources().single())
+    }
+
+    @Test
+    fun trackAppOpened_withoutNotification_logsDirectSource() {
+        val analyticsHelper = RecordingAnalyticsHelper()
+        val bridge = buildBridge(analyticsHelper = analyticsHelper)
+
+        bridge.trackAppOpened(fromNotification = false)
+
+        assertEquals(expected = "direct", actual = analyticsHelper.appOpenedSources().single())
     }
 
     @Test
@@ -102,6 +127,10 @@ private class RecordingAnalyticsHelper : AnalyticsHelper {
     override fun updateSuperProperties(properties: Map<String, Any>) = Unit
 
     fun hasEvent(type: String): Boolean = loggedEvents.any { it.type == type }
+
+    fun appOpenedSources(): List<String> = loggedEvents
+        .filter { event -> event.type == AnalyticsEvent.Types.APP_OPENED }
+        .map { event -> event.extras.single { param -> param.key == AnalyticsEvent.ParamKeys.SOURCE }.value }
 }
 
 private class SucceedingFuelStationRepository : FuelStationRepository {
