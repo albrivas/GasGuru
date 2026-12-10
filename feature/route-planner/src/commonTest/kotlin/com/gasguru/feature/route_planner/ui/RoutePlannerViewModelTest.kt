@@ -261,4 +261,24 @@ class RoutePlannerViewModelTest : CoroutineTest() {
             assertEquals(false, awaitItem())
         }
     }
+
+    @Test
+    fun `GIVEN a fresh ViewModel WHEN state is observed THEN avoid tolls is enabled by default`() = runTest {
+        assertTrue(sut.state.value.avoidTolls)
+    }
+
+    @Test
+    fun `GIVEN avoid tolls enabled WHEN ChangeAvoidTolls false is sent THEN state disables avoid tolls`() = runTest {
+        sut.handleEvent(RoutePlannerUiEvent.ChangeAvoidTolls(avoidTolls = false))
+
+        assertFalse(sut.state.value.avoidTolls)
+    }
+
+    @Test
+    fun `GIVEN avoid tolls disabled WHEN ChangeAvoidTolls true is sent THEN state enables avoid tolls`() = runTest {
+        sut.handleEvent(RoutePlannerUiEvent.ChangeAvoidTolls(avoidTolls = false))
+        sut.handleEvent(RoutePlannerUiEvent.ChangeAvoidTolls(avoidTolls = true))
+
+        assertTrue(sut.state.value.avoidTolls)
+    }
 }

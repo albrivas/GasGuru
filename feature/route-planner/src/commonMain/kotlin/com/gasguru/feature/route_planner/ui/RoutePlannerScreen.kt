@@ -2,6 +2,7 @@ package com.gasguru.feature.route_planner.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,6 +31,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -37,6 +41,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,6 +66,7 @@ import com.gasguru.core.uikit.utils.maestroTestTag
 import com.gasguru.feature.route_planner.generated.resources.Res
 import com.gasguru.feature.route_planner.generated.resources.ic_current_location
 import com.gasguru.feature.route_planner.generated.resources.ic_swap
+import com.gasguru.feature.route_planner.generated.resources.route_avoid_tolls
 import com.gasguru.feature.route_planner.generated.resources.route_destination_placeholder
 import com.gasguru.feature.route_planner.generated.resources.route_origin_placeholder
 import com.gasguru.feature.route_planner.generated.resources.route_planner_title
@@ -102,6 +110,7 @@ fun RoutePlannerScreenRoute(
                     originId = state.startQuery.id.takeIf { it.isNotEmpty() },
                     destinationId = state.endQuery.id.takeIf { it.isNotEmpty() },
                     destinationName = state.endQuery.name.takeIf { it.isNotEmpty() },
+                    avoidTolls = state.avoidTolls,
                 ),
             )
         },
@@ -209,6 +218,13 @@ internal fun RoutePlannerScreen(
                 },
                 onSwap = { onEvent(RoutePlannerUiEvent.ChangeDestinations) }
             )
+            AvoidTollsRow(
+                avoidTolls = uiState.avoidTolls,
+                onAvoidTollsChange = { avoidTolls ->
+                    onEvent(RoutePlannerUiEvent.ChangeAvoidTolls(avoidTolls = avoidTolls))
+                },
+                modifier = Modifier.padding(top = 12.dp),
+            )
             LocationContent(onClick = {
                 onEvent(RoutePlannerUiEvent.SelectCurrentLocation)
             })
@@ -247,6 +263,51 @@ internal fun RoutePlannerScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AvoidTollsRow(
+    avoidTolls: Boolean,
+    onAvoidTollsChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape = RoundedCornerShape(size = 16.dp))
+            .border(
+                width = 1.dp,
+                color = GasGuruTheme.colors.neutral300,
+                shape = RoundedCornerShape(size = 16.dp),
+            )
+            .toggleable(
+                value = avoidTolls,
+                role = Role.Switch,
+                onValueChange = onAvoidTollsChange,
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .maestroTestTag(TestTags.RoutePlanner.AVOID_TOLLS_SWITCH),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(Res.string.route_avoid_tolls),
+            style = GasGuruTheme.typography.baseRegular,
+            color = GasGuruTheme.colors.textMain,
+            modifier = Modifier.weight(weight = 1f),
+        )
+        Spacer(modifier = Modifier.width(width = 12.dp))
+        Switch(
+            checked = avoidTolls,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = GasGuruTheme.colors.neutralWhite,
+                checkedTrackColor = GasGuruTheme.colors.primary500,
+                uncheckedThumbColor = GasGuruTheme.colors.neutralWhite,
+                uncheckedTrackColor = GasGuruTheme.colors.neutral600,
+                uncheckedBorderColor = Color.Transparent,
+            ),
+        )
     }
 }
 

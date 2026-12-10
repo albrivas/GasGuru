@@ -5,5 +5,5 @@ import com.gasguru.core.model.data.Route
 import kotlinx.coroutines.flow.Flow
 
 fun interface RoutesRepository {
-    fun getRoute(origin: LatLng, destination: LatLng): Flow<Route?>
+    fun getRoute(origin: LatLng, destination: LatLng, avoidTolls: Boolean): Flow<Route?>
 }

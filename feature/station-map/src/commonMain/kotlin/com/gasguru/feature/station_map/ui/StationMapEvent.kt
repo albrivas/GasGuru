@@ -16,6 +16,7 @@ sealed class StationMapEvent {
         val originId: String?,
         val destinationId: String?,
         val destinationName: String?,
+        val avoidTolls: Boolean,
     ) : StationMapEvent()
     data object CancelRoute : StationMapEvent()
     data class ChangeTab(val selected: StationSortTab) : StationMapEvent()

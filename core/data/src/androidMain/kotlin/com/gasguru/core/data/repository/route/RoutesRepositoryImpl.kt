@@ -16,10 +16,15 @@ class RoutesRepositoryImpl(
     private val ioDispatcher: CoroutineDispatcher,
     private val defaultDispatcher: CoroutineDispatcher,
 ) : RoutesRepository {
-    override fun getRoute(origin: LatLng, destination: LatLng): Flow<Route?> = flow {
+    override fun getRoute(
+        origin: LatLng,
+        destination: LatLng,
+        avoidTolls: Boolean,
+    ): Flow<Route?> = flow {
         routesDataSource.getRoute(
             origin = NetworkLatLng(origin.latitude, origin.longitude),
-            destination = NetworkLatLng(destination.latitude, destination.longitude)
+            destination = NetworkLatLng(destination.latitude, destination.longitude),
+            avoidTolls = avoidTolls,
         ).fold(ifLeft = {
             emit(null)
         }, ifRight = {

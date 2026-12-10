@@ -10,6 +10,7 @@ import com.gasguru.core.network.request.RequestLatLng
 import com.gasguru.core.network.request.RequestLocation
 import com.gasguru.core.network.request.RequestOrigin
 import com.gasguru.core.network.request.RequestRoute
+import com.gasguru.core.network.request.RequestRouteModifiers
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.post
@@ -24,6 +25,7 @@ class RoutesDataSourceImpl(
     override suspend fun getRoute(
         origin: NetworkLatLng,
         destination: NetworkLatLng,
+        avoidTolls: Boolean,
     ): Either<NetworkError, NetworkRoutes> = tryCall {
         httpClient.post("directions/v2:computeRoutes") {
             contentType(ContentType.Application.Json)
@@ -48,6 +50,7 @@ class RoutesDataSourceImpl(
                     travelMode = "DRIVE",
                     languageCode = "es-ES",
                     computeAlternativeRoutes = "false",
+                    routeModifiers = RequestRouteModifiers(avoidTolls = avoidTolls),
                 ),
             )
         }.body()
