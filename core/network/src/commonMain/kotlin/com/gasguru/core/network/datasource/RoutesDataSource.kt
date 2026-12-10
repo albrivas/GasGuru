@@ -9,5 +9,6 @@ fun interface RoutesDataSource {
     suspend fun getRoute(
         origin: NetworkLatLng,
         destination: NetworkLatLng,
+        avoidTolls: Boolean,
     ): Either<NetworkError, NetworkRoutes>
 }

@@ -25,6 +25,7 @@ class RoutesDataSourceImpl(
     override suspend fun getRoute(
         origin: NetworkLatLng,
         destination: NetworkLatLng,
+        avoidTolls: Boolean,
     ): Either<NetworkError, NetworkRoutes> = tryCall {
         httpClient.post("directions/v2:computeRoutes") {
             contentType(ContentType.Application.Json)
@@ -49,7 +50,7 @@ class RoutesDataSourceImpl(
                     travelMode = "DRIVE",
                     languageCode = "es-ES",
                     computeAlternativeRoutes = "false",
-                    routeModifiers = RequestRouteModifiers(avoidTolls = true),
+                    routeModifiers = RequestRouteModifiers(avoidTolls = avoidTolls),
                 ),
             )
         }.body()

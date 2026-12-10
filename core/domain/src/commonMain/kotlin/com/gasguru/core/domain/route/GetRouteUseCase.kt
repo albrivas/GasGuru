@@ -8,6 +8,6 @@ import kotlinx.coroutines.flow.Flow
 class GetRouteUseCase(
     private val routesRepository: RoutesRepository,
 ) {
-    operator fun invoke(origin: LatLng, destination: LatLng): Flow<Route?> =
-        routesRepository.getRoute(origin, destination)
+    operator fun invoke(origin: LatLng, destination: LatLng, avoidTolls: Boolean): Flow<Route?> =
+        routesRepository.getRoute(origin = origin, destination = destination, avoidTolls = avoidTolls)
 }

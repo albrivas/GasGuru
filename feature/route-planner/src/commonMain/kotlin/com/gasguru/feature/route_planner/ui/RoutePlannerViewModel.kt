@@ -52,6 +52,7 @@ class RoutePlannerViewModel(
             RoutePlannerUiEvent.ClearRecentSearches -> clearRecentSearch()
             RoutePlannerUiEvent.ClearStartDestinationField -> clearDestination(inputField = InputField.START)
             RoutePlannerUiEvent.SelectCurrentLocation -> selectCurrentLocation()
+            is RoutePlannerUiEvent.ChangeAvoidTolls -> changeAvoidTolls(avoidTolls = event.avoidTolls)
             is RoutePlannerUiEvent.SelectPlace -> selectedPlace(
                 placeId = event.placeId,
                 placeName = event.placeName
@@ -93,6 +94,10 @@ class RoutePlannerViewModel(
                 )
             }
         }
+    }
+
+    private fun changeAvoidTolls(avoidTolls: Boolean) {
+        _state.update { currentState -> currentState.copy(avoidTolls = avoidTolls) }
     }
 
     private fun changeDestinations() {

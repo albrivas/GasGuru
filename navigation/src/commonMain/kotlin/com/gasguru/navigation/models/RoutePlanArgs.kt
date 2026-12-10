@@ -7,4 +7,5 @@ data class RoutePlanArgs(
     val originId: String?,
     val destinationId: String?,
     val destinationName: String?,
+    val avoidTolls: Boolean,
 )
