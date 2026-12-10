@@ -26,6 +26,7 @@ class RequestRouteTest {
             travelMode = "DRIVE",
             languageCode = "es",
             computeAlternativeRoutes = "false",
+            routeModifiers = RequestRouteModifiers(avoidTolls = true),
         )
 
         assertEquals(40.4168, requestRoute.destination.location.latLng.latitude)
@@ -35,5 +36,6 @@ class RequestRouteTest {
         assertEquals("DRIVE", requestRoute.travelMode)
         assertEquals("es", requestRoute.languageCode)
         assertEquals("false", requestRoute.computeAlternativeRoutes)
+        assertEquals(true, requestRoute.routeModifiers.avoidTolls)
     }
 }
