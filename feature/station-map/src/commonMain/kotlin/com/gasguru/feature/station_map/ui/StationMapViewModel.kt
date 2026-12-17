@@ -14,13 +14,11 @@ import com.gasguru.core.analytics.AnalyticsHelper
 import com.gasguru.core.domain.filters.GetFiltersUseCase
 import com.gasguru.core.domain.filters.SaveFilterUseCase
 import com.gasguru.core.domain.fuelstation.FuelStationByLocationUseCase
-import com.gasguru.core.domain.fuelstation.GetFuelStationsInAreaUseCase
 import com.gasguru.core.domain.fuelstation.GetFuelStationsInRouteUseCase
 import com.gasguru.core.domain.location.GetCurrentLocationUseCase
 import com.gasguru.core.domain.places.GetLocationPlaceUseCase
 import com.gasguru.core.domain.route.GetRouteUseCase
 import com.gasguru.core.domain.user.GetUserDataUseCase
-import com.gasguru.core.model.data.AreaSearchResult
 import com.gasguru.core.model.data.Filter
 import com.gasguru.core.model.data.FilterType
 import com.gasguru.core.model.data.LatLng
@@ -73,7 +71,6 @@ class StationMapViewModel(
     private val saveFilterUseCase: SaveFilterUseCase,
     private val getRouteUseCase: GetRouteUseCase,
     private val getFuelStationsInRouteUseCase: GetFuelStationsInRouteUseCase,
-    private val getFuelStationsInAreaUseCase: GetFuelStationsInAreaUseCase,
     private val defaultDispatcher: CoroutineDispatcher,
     private val analyticsHelper: AnalyticsHelper,
 ) : ViewModel() {
@@ -284,7 +281,7 @@ class StationMapViewModel(
                     customPinLocation = null,
                 )
             }
-            collectStations(query = StationQuery.Nearby(location = location))
+            collectStations(location = location)
         }
     }
 
@@ -302,7 +299,7 @@ class StationMapViewModel(
                 _state.update { it.copy(loading = false) }
                 return@launchStationsQuery
             }
-            collectStations(query = StationQuery.Nearby(location = location))
+            collectStations(location = location)
         }
     }
 
@@ -327,11 +324,26 @@ class StationMapViewModel(
 
     private fun searchThisArea() {
         val currentState = _state.value
-        val bounds = currentState.visibleBounds ?: return
+        val areaCenter = currentState.visibleBounds?.center ?: return
         if (currentState.route != null) return
         launchStationsQuery {
-            _state.update { it.copy(showSearchThisArea = false, isSearchingArea = true, customPinLocation = null) }
-            collectStations(query = StationQuery.Area(bounds = bounds))
+            _state.update {
+                it.copy(
+                    showSearchThisArea = false,
+                    isSearchingArea = true,
+                    customPinLocation = areaCenter,
+                )
+            }
+            var hasTrackedSearch = false
+            collectStations(
+                location = areaCenter,
+                onStationsLoaded = { stationCount ->
+                    if (!hasTrackedSearch) {
+                        hasTrackedSearch = true
+                        analyticsHelper.trackSearchThisArea(stationCount = stationCount)
+                    }
+                },
+            )
         }
     }
 
@@ -347,12 +359,14 @@ class StationMapViewModel(
                     isSearchingArea = false,
                 )
             }
-            collectStations(query = StationQuery.Nearby(location = location))
+            collectStations(location = location)
         }
     }
 
-    private suspend fun collectStations(query: StationQuery) {
-        var hasTrackedAreaSearch = false
+    private suspend fun collectStations(
+        location: LatLng,
+        onStationsLoaded: (stationCount: Int) -> Unit = {},
+    ) {
         combine(
             filters,
             getUserDataUseCase(),
@@ -360,28 +374,12 @@ class StationMapViewModel(
             Pair(filterState, userData)
         }.collectLatest { (filterState, userData) ->
             if (_state.value.route != null) return@collectLatest
-            when (query) {
-                is StationQuery.Nearby -> collectNearbyStations(
-                    location = query.location,
-                    filterState = filterState,
-                    userData = userData,
-                )
-
-                is StationQuery.Area -> collectAreaStations(
-                    bounds = query.bounds,
-                    filterState = filterState,
-                    userData = userData,
-                    onResult = { result ->
-                        if (!hasTrackedAreaSearch) {
-                            hasTrackedAreaSearch = true
-                            analyticsHelper.trackSearchThisArea(
-                                stationCount = result.stations.size,
-                                isTruncated = result.isTruncated,
-                            )
-                        }
-                    },
-                )
-            }
+            collectNearbyStations(
+                location = location,
+                filterState = filterState,
+                userData = userData,
+                onStationsLoaded = onStationsLoaded,
+            )
         }
     }
 
@@ -389,6 +387,7 @@ class StationMapViewModel(
         location: LatLng,
         filterState: FilterUiState,
         userData: UserData,
+        onStationsLoaded: (stationCount: Int) -> Unit,
     ) {
         fuelStationByLocation(
             userLocation = location,
@@ -396,8 +395,9 @@ class StationMapViewModel(
             brands = filterState.filterBrand,
             schedule = filterState.filterSchedule.toDomainModel(),
         ).catch { error ->
-            _state.update { it.copy(error = error, loading = false) }
+            _state.update { it.copy(error = error, loading = false, isSearchingArea = false) }
         }.collect { fuelStations ->
+            onStationsLoaded(fuelStations.size)
             val bounds = calculateBounds(
                 fuelStations = fuelStations.map { it.location },
                 location = location,
@@ -420,44 +420,6 @@ class StationMapViewModel(
                 )
             }
         }
-    }
-
-    private suspend fun collectAreaStations(
-        bounds: GeoBounds,
-        filterState: FilterUiState,
-        userData: UserData,
-        onResult: (AreaSearchResult) -> Unit,
-    ) {
-        getFuelStationsInAreaUseCase(
-            bounds = bounds.toMapBounds(),
-            maxStations = filterState.filterStationsNearby,
-            brands = filterState.filterBrand,
-            schedule = filterState.filterSchedule.toDomainModel(),
-        ).catch { error ->
-            _state.update { it.copy(error = error, loading = false, isSearchingArea = false) }
-        }.collect { result ->
-            val uiStations = result.stations.map { station -> station.toUiModel() }
-            onResult(result)
-            _state.update {
-                it.copy(
-                    mapStations = uiStations,
-                    listStations = sortStationsByTab(
-                        uiStations,
-                        _tabState.value.selectedTab,
-                        userData,
-                    ),
-                    loading = false,
-                    selectedType = userData.principalVehicle().fuelType,
-                    shouldCenterMap = false,
-                    isSearchingArea = false,
-                )
-            }
-        }
-    }
-
-    private sealed interface StationQuery {
-        data class Nearby(val location: LatLng) : StationQuery
-        data class Area(val bounds: GeoBounds) : StationQuery
     }
 
     private fun calculateBounds(fuelStations: List<LatLng>, location: LatLng): GeoBounds? =

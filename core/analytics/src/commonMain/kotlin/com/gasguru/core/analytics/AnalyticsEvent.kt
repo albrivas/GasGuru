@@ -192,7 +192,6 @@ data class AnalyticsEvent(
         const val BRAND_NAMES = "brand_names"
         const val NEARBY_KM = "nearby_km"
         const val STATION_COUNT = "station_count"
-        const val IS_TRUNCATED = "is_truncated"
         const val SCHEDULE = "schedule"
         const val TAB = "tab"
         const val IS_CURRENT_LOCATION = "is_current_location"
