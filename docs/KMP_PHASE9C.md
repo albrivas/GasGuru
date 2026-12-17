@@ -248,11 +248,12 @@ No se tocan:
 - Solución: `MapUserGestureDetector` (`iosMain/.../platform/MapUserGestureDetector.kt`) añade sus propios `UIPanGestureRecognizer`, `UIPinchGestureRecognizer` y `UIRotationGestureRecognizer` pasivos al `MKMapView` (`cancelsTouchesInView = false`, delegate que devuelve `true` en `shouldRecognizeSimultaneouslyWith`). En `Began` marcan un flag pendiente.
 - `CameraIdleTracker` (`Mappers.kt`) consume ese flag en `regionDidChangeAnimated` y emite `onCameraIdle(bounds, movedByUser)`. Ya no hace falta `regionWillChangeAnimated`; el override de `regionDidChangeAnimated` sigue necesitando `@ObjCSignatureOverride` porque choca con otros overloads `(MKMapView, Boolean)`.
 - Android equivalente: `cameraState.isMoving` pasa a `false` y `cameraMoveStartedReason == GESTURE`.
+- «Buscar en esta zona» lanza la misma búsqueda que el pin de long-press, anclada al centro de `visibleBounds`: las N gasolineras más cercanas según el filtro (aunque caigan fuera del rectángulo visible), reencuadre del mapa y pin en ese centro.
 
 ### Long-press: pin en el mapa y gasolineras cercanas
 
-- `PlatformMapView` recibe `customPinLocation: LatLng?` y `onMapLongClick: (LatLng) -> Unit`. El ViewModel (`StationMapEvent.SelectMapLocation`) pone el pin y lanza la query `Nearby` alrededor de ese punto respetando los filtros (nº de cercanas, marcas, horario). La distancia se mide desde el pin.
-- El pin se limpia al pulsar «mi ubicación», buscar un lugar, «Buscar en esta zona» o iniciar una ruta. Durante una ruta el long-press se ignora.
+- `PlatformMapView` recibe `customPinLocation: LatLng?` y `onMapLongClick: (LatLng) -> Unit`. El ViewModel (`StationMapEvent.SelectMapLocation`) pone el pin y lanza la búsqueda de cercanas alrededor de ese punto respetando los filtros (nº de cercanas, marcas, horario). La distancia se mide desde el pin.
+- El pin se limpia al pulsar «mi ubicación», buscar un lugar o iniciar una ruta; «Buscar en esta zona» lo mueve al centro de la zona. Durante una ruta el long-press se ignora.
 - Android: `GoogleMap(onMapLongClick = …)` + `MarkerComposable` con `CustomLocationMarker` (`:core:uikit`), anclado en `(0.5, 1)` y `zIndex` por encima de los markers de estaciones.
 - iOS: `MapLongPressHandler` añade un `UILongPressGestureRecognizer` y convierte el punto con `convertPoint(_:toCoordinateFromView:)`. El pin es un `CustomPinAnnotation` cuya imagen se captura del mismo composable `CustomLocationMarker` (patrón GraphicsLayer → `UIImage`), con `centerOffset` = −altura/2 para que la punta caiga en el punto pulsado y `displayPriority = Required` para que MapKit no lo oculte por colisión.
 

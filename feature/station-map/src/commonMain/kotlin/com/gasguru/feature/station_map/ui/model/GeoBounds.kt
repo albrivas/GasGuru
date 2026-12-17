@@ -1,13 +1,16 @@
 package com.gasguru.feature.station_map.ui.model
 
 import com.gasguru.core.model.data.LatLng
-import com.gasguru.core.model.data.MapBounds
 
 data class GeoBounds(
     val southwest: LatLng,
     val northeast: LatLng,
 ) {
-    fun toMapBounds(): MapBounds = MapBounds(southwest = southwest, northeast = northeast)
+    val center: LatLng
+        get() = LatLng(
+            latitude = (southwest.latitude + northeast.latitude) / 2.0,
+            longitude = (southwest.longitude + northeast.longitude) / 2.0,
+        )
 
     companion object {
         fun fromPoints(points: List<LatLng>): GeoBounds? {

@@ -63,7 +63,7 @@ class StationMapLocationSelectionViewModelTest : StationMapViewModelTestBase() {
     }
 
     @Test
-    fun `GIVEN a pin on the map WHEN search this area is used THEN the pin is removed`() = runTest {
+    fun `GIVEN a pin on the map WHEN search this area is used THEN the pin moves to the area center`() = runTest {
         sut = createViewModel()
         sut.handleEvent(StationMapEvent.SelectMapLocation(location = pressedLocation))
         advanceUntilIdle()
@@ -72,7 +72,7 @@ class StationMapLocationSelectionViewModelTest : StationMapViewModelTestBase() {
         sut.handleEvent(StationMapEvent.SearchThisArea)
         advanceUntilIdle()
 
-        assertNull(sut.state.value.customPinLocation)
+        assertEquals(madridBounds.center, sut.state.value.customPinLocation)
     }
 
     @Test
