@@ -12,7 +12,7 @@ REPO = "albrivas/GasGuru"
 DEFAULT_BASE = "develop"
 EVIDENCE_BRANCH = "qa-evidence"
 EVIDENCE_IMAGE_WIDTH = 240
-LOCAL_IMAGE = re.compile(r"!\[([^\]]*)\]\((/[^)\s]+\.(?:png|jpe?g))\)")
+LOCAL_IMAGE = re.compile(r"(?<!`)!\[([^\]]*)\]\((/[^)\s]+\.(?:png|jpe?g))\)(?!`)")
 
 
 def gh(*args, stdin=None, check=True):
@@ -92,6 +92,9 @@ def main():
 
     local_paths = sorted({local_path for _, local_path in LOCAL_IMAGE.findall(body)})
     if local_paths:
+        missing = [local_path for local_path in local_paths if not Path(local_path).is_file()]
+        if missing:
+            sys.exit(f"FAILED: evidence file not found: {missing[0]}")
         ensure_evidence_branch(DEFAULT_BASE)
         folder = branch.replace("/", "-")
         urls = {
