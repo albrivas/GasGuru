@@ -106,7 +106,12 @@ class StationMapLocationSelectionViewModelTest : StationMapViewModelTestBase() {
         fakePlacesRepository.setLocationForId(placeId = "dest", location = LatLng(latitude = 40.2, longitude = -3.2))
         fakeLocationTracker.setLastKnownLocation(LatLng(latitude = 40.0, longitude = -3.0))
         sut.handleEvent(
-            StationMapEvent.StartRoute(originId = null, destinationId = "dest", destinationName = "Madrid"),
+            StationMapEvent.StartRoute(
+                originId = null,
+                destinationId = "dest",
+                destinationName = "Madrid",
+                avoidTolls = true
+            ),
         )
         advanceUntilIdle()
         assertNotNull(sut.state.value.route)

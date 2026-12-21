@@ -20,6 +20,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @DisplayName("RoutesDataSourceImpl")
@@ -88,21 +89,13 @@ class RoutesDataSourceTest {
     fun `getRoute returns Right on success`() = runTest {
         val sut = RoutesDataSourceImpl(httpClient = buildClient(validRouteJson))
 
-        val result = sut.getRoute(origin = origin, destination = destination)
+        val result = sut.getRoute(origin = origin, destination = destination, avoidTolls = true)
 
         assertTrue(result is Either.Right)
         assertTrue(result.value.routes.isNotEmpty())
     }
 
-    @Test
-    @DisplayName(
-        """
-        GIVEN an origin and a destination
-        WHEN getRoute is called
-        THEN the request body asks the routes API to avoid tolls
-        """,
-    )
-    fun `getRoute requests routes avoiding tolls`() = runTest {
+    private suspend fun sentAvoidTolls(avoidTolls: Boolean): Boolean {
         var capturedRequest: HttpRequestData? = null
         val sut = RoutesDataSourceImpl(
             httpClient = buildClient(
@@ -111,14 +104,37 @@ class RoutesDataSourceTest {
             ),
         )
 
-        sut.getRoute(origin = origin, destination = destination)
+        sut.getRoute(origin = origin, destination = destination, avoidTolls = avoidTolls)
 
         val requestBody = Json.parseToJsonElement(
             (capturedRequest?.body as TextContent).text,
         ).jsonObject
-        val avoidTolls = requestBody.getValue("routeModifiers").jsonObject
+        return requestBody.getValue("routeModifiers").jsonObject
             .getValue("avoidTolls").jsonPrimitive.boolean
-        assertTrue(avoidTolls)
+    }
+
+    @Test
+    @DisplayName(
+        """
+        GIVEN avoid tolls is enabled
+        WHEN getRoute is called
+        THEN the request body asks the routes API to avoid tolls
+        """,
+    )
+    fun `getRoute requests routes avoiding tolls`() = runTest {
+        assertTrue(sentAvoidTolls(avoidTolls = true))
+    }
+
+    @Test
+    @DisplayName(
+        """
+        GIVEN avoid tolls is disabled
+        WHEN getRoute is called
+        THEN the request body allows tolls
+        """,
+    )
+    fun `getRoute requests routes allowing tolls`() = runTest {
+        assertFalse(sentAvoidTolls(avoidTolls = false))
     }
 
     @Test
@@ -137,7 +153,7 @@ class RoutesDataSourceTest {
             ),
         )
 
-        val result = sut.getRoute(origin = origin, destination = destination)
+        val result = sut.getRoute(origin = origin, destination = destination, avoidTolls = true)
 
         assertTrue(result is Either.Left)
     }

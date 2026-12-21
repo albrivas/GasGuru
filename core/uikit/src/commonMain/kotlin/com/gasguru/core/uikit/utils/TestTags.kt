@@ -19,6 +19,7 @@ object TestTags {
         const val ORIGIN_FIELD = "route_origin_field"
         const val DESTINATION_FIELD = "route_destination_field"
         const val START_ROUTE_BUTTON = "route_start_button"
+        const val AVOID_TOLLS_SWITCH = "route_avoid_tolls_switch"
     }
 
     object DetailStation {

@@ -145,7 +145,8 @@ class StationMapViewModelTest : StationMapViewModelTestBase() {
             StationMapEvent.StartRoute(
                 originId = null,
                 destinationId = "dest",
-                destinationName = "Madrid"
+                destinationName = "Madrid",
+                avoidTolls = true,
             )
         )
 
@@ -182,7 +183,8 @@ class StationMapViewModelTest : StationMapViewModelTestBase() {
             StationMapEvent.StartRoute(
                 originId = null,
                 destinationId = "dest",
-                destinationName = "Madrid"
+                destinationName = "Madrid",
+                avoidTolls = true,
             )
         )
         advanceUntilIdle()
@@ -220,7 +222,8 @@ class StationMapViewModelTest : StationMapViewModelTestBase() {
             StationMapEvent.StartRoute(
                 originId = null,
                 destinationId = "dest",
-                destinationName = "Madrid"
+                destinationName = "Madrid",
+                avoidTolls = true,
             )
         )
 
@@ -271,7 +274,8 @@ class StationMapViewModelTest : StationMapViewModelTestBase() {
             StationMapEvent.StartRoute(
                 originId = null,
                 destinationId = "dest1",
-                destinationName = "Madrid"
+                destinationName = "Madrid",
+                avoidTolls = true,
             )
         )
 
@@ -284,7 +288,8 @@ class StationMapViewModelTest : StationMapViewModelTestBase() {
             StationMapEvent.StartRoute(
                 originId = null,
                 destinationId = "dest2",
-                destinationName = "Barcelona"
+                destinationName = "Barcelona",
+                avoidTolls = true,
             )
         )
 
@@ -359,7 +364,8 @@ class StationMapViewModelTest : StationMapViewModelTestBase() {
                 StationMapEvent.StartRoute(
                     originId = null,
                     destinationId = "dest",
-                    destinationName = "Madrid"
+                    destinationName = "Madrid",
+                    avoidTolls = true,
                 )
             )
             advanceUntilIdle()
@@ -370,6 +376,27 @@ class StationMapViewModelTest : StationMapViewModelTestBase() {
             assertNull(state.routeDestinationName)
             assertIs<StationMapEffect.ShowRouteError>(awaitItem())
         }
+    }
+
+    @Test
+    fun `GIVEN avoid tolls disabled WHEN StartRoute event is sent THEN route is requested allowing tolls`() = runTest {
+        fakeLocationTracker.setLastKnownLocation(LatLng(latitude = 40.0, longitude = -3.0))
+        fakePlacesRepository.setLocationForId(
+            placeId = "dest",
+            location = LatLng(latitude = 40.2, longitude = -3.2)
+        )
+
+        sut.handleEvent(
+            StationMapEvent.StartRoute(
+                originId = null,
+                destinationId = "dest",
+                destinationName = "Madrid",
+                avoidTolls = false,
+            )
+        )
+        advanceUntilIdle()
+
+        assertEquals(false, fakeRoutesRepository.lastAvoidTolls)
     }
 
     @Test
@@ -386,7 +413,8 @@ class StationMapViewModelTest : StationMapViewModelTestBase() {
                 StationMapEvent.StartRoute(
                     originId = null,
                     destinationId = "dest",
-                    destinationName = "Madrid"
+                    destinationName = "Madrid",
+                    avoidTolls = true,
                 )
             )
             advanceUntilIdle()

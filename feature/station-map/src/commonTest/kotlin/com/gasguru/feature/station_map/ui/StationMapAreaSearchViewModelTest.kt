@@ -57,7 +57,12 @@ class StationMapAreaSearchViewModelTest : StationMapViewModelTestBase() {
         fakeLocationTracker.setLastKnownLocation(LatLng(latitude = 40.0, longitude = -3.0))
         fakeFuelStationDao.setStations(listOf(stationEntity(id = 1, latitude = 40.0, longitude = -3.0, price = 1.30)))
         sut.handleEvent(
-            StationMapEvent.StartRoute(originId = null, destinationId = "dest", destinationName = "Madrid"),
+            StationMapEvent.StartRoute(
+                originId = null,
+                destinationId = "dest",
+                destinationName = "Madrid",
+                avoidTolls = true
+            ),
         )
         advanceUntilIdle()
         assertNotNull(sut.state.value.route)

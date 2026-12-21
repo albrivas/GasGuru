@@ -196,6 +196,7 @@ data class AnalyticsEvent(
         const val SCHEDULE = "schedule"
         const val TAB = "tab"
         const val IS_CURRENT_LOCATION = "is_current_location"
+        const val AVOID_TOLLS = "avoid_tolls"
         const val ERROR_MESSAGE = "error_message"
         const val ERROR_TYPE = "error_type"
         const val NOTIFICATION_TYPE = "notification_type"

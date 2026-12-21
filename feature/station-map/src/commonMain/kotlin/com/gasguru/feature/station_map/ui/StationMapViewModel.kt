@@ -104,6 +104,7 @@ class StationMapViewModel(
                 originId = event.originId,
                 destinationId = event.destinationId,
                 destinationName = event.destinationName,
+                avoidTolls = event.avoidTolls,
             )
             is StationMapEvent.CancelRoute -> cancelRoute()
             is StationMapEvent.ChangeTab -> changeTab(selectedTab = event.selected)
@@ -190,6 +191,7 @@ class StationMapViewModel(
         originId: String?,
         destinationId: String?,
         destinationName: String?,
+        avoidTolls: Boolean,
     ) {
         routeCalculationJob?.cancel()
         routeCalculationJob = viewModelScope.launch {
@@ -212,6 +214,7 @@ class StationMapViewModel(
                 getRouteUseCase(
                     origin = originLocation,
                     destination = destinationLocation,
+                    avoidTolls = avoidTolls,
                 ).collect { route ->
                     if (route == null) {
                         handleRouteError(error = Exception("Route calculation returned no result"))
@@ -222,7 +225,10 @@ class StationMapViewModel(
                             it.fuelStation.idServiceStation == _state.value.selectedStationId
                         }
                         ?.fuelStation
-                    analyticsHelper.trackRouteStarted(brand = selectedStation?.brandStationBrandsType?.name)
+                    analyticsHelper.trackRouteStarted(
+                        brand = selectedStation?.brandStationBrandsType?.name,
+                        avoidTolls = avoidTolls,
+                    )
                     launch(defaultDispatcher) {
                         processRouteStations(
                             origin = originLocation,

@@ -71,12 +71,13 @@ fun AnalyticsHelper.trackMapTabChanged(tab: String) {
     )
 }
 
-fun AnalyticsHelper.trackRouteStarted(brand: String?) {
+fun AnalyticsHelper.trackRouteStarted(brand: String?, avoidTolls: Boolean) {
     logEvent(
         AnalyticsEvent(
             type = AnalyticsEvent.Types.ROUTE_STARTED,
             extras = buildList {
                 brand?.let { add(AnalyticsEvent.Param(key = AnalyticsEvent.ParamKeys.STATION_BRAND, value = it)) }
+                add(AnalyticsEvent.Param(key = AnalyticsEvent.ParamKeys.AVOID_TOLLS, value = avoidTolls.toString()))
             },
         )
     )

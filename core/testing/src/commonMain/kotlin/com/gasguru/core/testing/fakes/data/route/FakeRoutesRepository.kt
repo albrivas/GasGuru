@@ -18,10 +18,17 @@ class FakeRoutesRepository(
         private set
     var lastDestination: LatLng? = null
         private set
+    var lastAvoidTolls: Boolean? = null
+        private set
 
-    override fun getRoute(origin: LatLng, destination: LatLng): Flow<Route?> {
+    override fun getRoute(
+        origin: LatLng,
+        destination: LatLng,
+        avoidTolls: Boolean,
+    ): Flow<Route?> {
         lastOrigin = origin
         lastDestination = destination
+        lastAvoidTolls = avoidTolls
 
         return if (shouldThrowError) {
             flow { error("Error getting route") }
