@@ -12,17 +12,14 @@ import com.gasguru.core.database.model.VehicleEntity
 import com.gasguru.core.domain.filters.GetFiltersUseCase
 import com.gasguru.core.domain.filters.SaveFilterUseCase
 import com.gasguru.core.domain.fuelstation.FuelStationByLocationUseCase
-import com.gasguru.core.domain.fuelstation.GetFuelStationsInAreaUseCase
 import com.gasguru.core.domain.fuelstation.GetFuelStationsInRouteUseCase
 import com.gasguru.core.domain.location.GetCurrentLocationUseCase
 import com.gasguru.core.domain.places.GetLocationPlaceUseCase
 import com.gasguru.core.domain.route.GetRouteUseCase
 import com.gasguru.core.domain.user.GetUserDataUseCase
-import com.gasguru.core.model.data.AreaSearchResult
 import com.gasguru.core.model.data.FuelStation
 import com.gasguru.core.model.data.FuelType
 import com.gasguru.core.model.data.LatLng
-import com.gasguru.core.model.data.MapBounds
 import com.gasguru.core.model.data.OpeningHours
 import com.gasguru.core.model.data.UserData
 import com.gasguru.core.model.data.Vehicle
@@ -162,7 +159,6 @@ abstract class StationMapViewModelTestBase : CoroutineTest() {
             getFuelStationsInRouteUseCase = GetFuelStationsInRouteUseCase(
                 fuelStationRepository
             ),
-            getFuelStationsInAreaUseCase = GetFuelStationsInAreaUseCase(fuelStationRepository),
             defaultDispatcher = Dispatchers.Main,
             analyticsHelper = analyticsHelper,
         )
@@ -220,7 +216,6 @@ internal class RecordingFuelStationRepository(
 
     val requestedLocations = mutableListOf<LatLng>()
     val requestedNearbyMaxStations = mutableListOf<Int>()
-    val areaRequests = mutableListOf<AreaRequest>()
 
     override fun getFuelStationByLocation(
         userLocation: LatLng,
@@ -237,34 +232,7 @@ internal class RecordingFuelStationRepository(
             schedule = schedule,
         )
     }
-
-    override fun getFuelStationsInArea(
-        bounds: MapBounds,
-        maxStations: Int,
-        brands: List<String>,
-        schedule: OpeningHours,
-    ): Flow<AreaSearchResult> {
-        areaRequests.add(
-            AreaRequest(
-                bounds = bounds,
-                maxStations = maxStations,
-                brands = brands,
-            ),
-        )
-        return delegate.getFuelStationsInArea(
-            bounds = bounds,
-            maxStations = maxStations,
-            brands = brands,
-            schedule = schedule,
-        )
-    }
 }
-
-internal data class AreaRequest(
-    val bounds: MapBounds,
-    val maxStations: Int,
-    val brands: List<String>,
-)
 
 internal class RecordingAnalyticsHelper : AnalyticsHelper {
     val events = mutableListOf<AnalyticsEvent>()
