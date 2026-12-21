@@ -14,9 +14,11 @@ import platform.CoreLocation.CLLocationCoordinate2D
 import platform.CoreLocation.CLLocationCoordinate2DMake
 import platform.MapKit.MKDirections
 import platform.MapKit.MKDirectionsRequest
+import platform.MapKit.MKDirectionsRoutePreferenceAvoid
 import platform.MapKit.MKMapItem
 import platform.MapKit.MKPlacemark
 import platform.MapKit.MKRoute
+import platform.MapKit.tollPreference
 
 class RoutesRepositoryIos(
     private val ioDispatcher: CoroutineDispatcher,
@@ -26,6 +28,7 @@ class RoutesRepositoryIos(
         val request = MKDirectionsRequest()
         request.setSource(MKMapItem(placemark = MKPlacemark(coordinate = origin.toCLLocationCoordinate2D())))
         request.setDestination(MKMapItem(placemark = MKPlacemark(coordinate = destination.toCLLocationCoordinate2D())))
+        request.tollPreference = MKDirectionsRoutePreferenceAvoid
 
         val directions = MKDirections(request = request)
         directions.calculateDirectionsWithCompletionHandler { response, _ ->
