@@ -1,5 +1,5 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec
-import java.util.Properties
+import com.gasguru.build_logic.convention.secret
 
 plugins {
     alias(libs.plugins.gasguru.kmp.library)
@@ -12,18 +12,11 @@ android {
     namespace = "com.gasguru.core.notifications"
 }
 
-val localProps = Properties().apply {
-    rootProject.file("local.properties").takeIf { it.exists() }
-        ?.inputStream()
-        ?.use { load(it) }
-}
-
 buildkonfig {
     packageName = "com.gasguru.core.notifications"
     objectName = "NotificationsSecrets"
 
-    val oneSignalAppId = localProps.getProperty("onesignalAppId")
-        ?: System.getenv("ONESIGNAL_APP_ID").orEmpty()
+    val oneSignalAppId = secret("onesignalAppId", "ONE_SIGNAL", "ONESIGNAL_APP_ID")
 
     defaultConfigs {
         buildConfigField(FieldSpec.Type.STRING, "ONESIGNAL_APP_ID", oneSignalAppId)

@@ -1,4 +1,4 @@
-import com.android.build.gradle.internal.cxx.configure.gradleLocalProperties
+import com.gasguru.build_logic.convention.secret
 
 plugins {
     alias(libs.plugins.gasguru.android.application)
@@ -18,21 +18,26 @@ tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }
 
-val localProperties = gradleLocalProperties(rootDir, providers)
-val alias: String = localProperties.getProperty("keyAlias")
-val storepass: String = localProperties.getProperty("storePassword")
-val keypass: String = localProperties.getProperty("keyPassword")
+val releaseKeyAlias: String = secret("keyAlias", "KEYSTORE_ALIAS")
+val releaseStorePassword: String = secret("storePassword", "KEYSTORE_PASSWORD")
+val releaseKeyPassword: String = secret("keyPassword", "KEY_PASSWORD")
 
 android {
     namespace = "com.gasguru"
 
-    signingConfigs {
-        create("release") {
+    val releaseSigning = if (
+        releaseKeyAlias.isNotEmpty() &&
+        releaseStorePassword.isNotEmpty() &&
+        releaseKeyPassword.isNotEmpty()
+    ) {
+        signingConfigs.create("release") {
             storeFile = file("../keystore/fuelpump")
-            storePassword = storepass
-            keyAlias = alias
-            keyPassword = keypass
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
         }
+    } else {
+        null
     }
 
     defaultConfig {
@@ -53,7 +58,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = releaseSigning
             manifestPlaceholders["crashlyticsEnabled"] = true
         }
         debug {
