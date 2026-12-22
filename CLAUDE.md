@@ -33,6 +33,19 @@
 - Siempre que añadas dependencias deben ir en el libs.versions.toml y luego referenciarlas en los build.gradle que necesiten esas depdencias. Lo mismo para los plugins. Todas las dependencias se centralizan en lisb.versions.toml
 - Usar trailling comma siempre que se pueda
 
+## Scripts y flujo de verificación
+- `.claude/scripts/gradle-summary.sh <tareas>`: envuelve `./gradlew` devolviendo 1 línea en verde o los errores parseados (compilación `e:`, JUnit XML, Detekt) en rojo, con el log completo en `/private/tmp/claude-<uid>/gradle-summary/` (autolimpieza automática).
+- `.claude/scripts/affected-checks.py [base] [--changed-only] [--dry-run]`: calcula los módulos Gradle afectados respecto a `origin/develop` (u otra base) y ejecuta `codeCheck`, tests unitarios (`testDebugUnitTest`/`jvmTest`, `:app:testProdDebugUnitTest`), build debug (`:app:assembleProdDebug`) y compilación iOS cuando aplica.
+- `.claude/scripts/open-pr.py <branch> <title> <body-file> [base]`: crea o actualiza de forma idempotente la PR contra `develop` en `albrivas/GasGuru`, subiendo capturas locales `![CA-n](/ruta/absoluta.png)` a la rama `qa-evidence` y reescribiéndolas a `<img>` de 240 px.
+- Detekt: usa `./gradlew codeFormat` (`autoCorrect = true`) en local para corregir formato, y `.claude/scripts/gradle-summary.sh codeCheck` (`autoCorrect = false`, el mismo check que CI) para validar sin modificar archivos.
+- Plantilla de PR: `.github/pull_request_template.md` (título en inglés `<Type> - Short description in English`, cuerpo en español con tabla `¿Cómo se ha probado?`).
+- Reglas modulares por ruta en `.claude/rules/` (se cargan automáticamente al editar los archivos correspondientes):
+  - `.claude/rules/architecture-modules.md`: módulos, navegación y `libs.versions.toml`
+  - `.claude/rules/compose-mvi-ui.md`: Compose, MVI (`UiState`/`Event`/`Effect`), estado local y `GasGuruColors`
+  - `.claude/rules/testing.md`: JUnit5, `@DisplayName`, fakes, Turbine y ≥65% cobertura
+  - `.claude/rules/room-database.md`: Room KMP, migraciones y `UserDataDao`
+  - `.claude/rules/code-style-detekt.md`: estilo Kotlin y flujo `codeFormat` / `codeCheck`
+
 ## Documentacion
 - Al terminar cualquier tarea o funcionalidad, revisar si hay documentacion existente que deba actualizarse
 - Consultar la tabla de documentacion al final de este archivo para identificar los docs afectados
