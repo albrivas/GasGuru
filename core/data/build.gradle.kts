@@ -1,5 +1,5 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec
-import java.util.Properties
+import com.gasguru.build_logic.convention.secret
 
 plugins {
     alias(libs.plugins.gasguru.kmp.library)
@@ -17,23 +17,15 @@ android {
     }
 }
 
-val localProps = Properties().apply {
-    rootProject.file("local.properties").takeIf { it.exists() }
-        ?.inputStream()
-        ?.use { load(it) }
-}
-
 buildkonfig {
     packageName = "com.gasguru.core.data"
     objectName = "DataSecrets"
 
     defaultConfigs {
-        val googleApiKey = localProps.getProperty("googleApiKey")
-            ?: System.getenv("GOOGLE_API_KEY").orEmpty()
+        val googleApiKey = secret("googleApiKey", "GOOGLE_MAPS_API_KEY", "GOOGLE_API_KEY")
         buildConfigField(FieldSpec.Type.STRING, "GOOGLE_API_KEY", googleApiKey)
 
-        val placesApiKeyIos = localProps.getProperty("placesApiKeyIos")
-            ?: System.getenv("PLACES_API_KEY_IOS").orEmpty()
+        val placesApiKeyIos = secret("placesApiKeyIos", "PLACES_API_KEY_IOS")
         buildConfigField(FieldSpec.Type.STRING, "PLACES_API_KEY_IOS", placesApiKeyIos)
     }
 }

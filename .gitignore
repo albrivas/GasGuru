@@ -228,7 +228,16 @@ google-services.json
 .gitconfig
 sonar-project.properties
 
-.claude/
+# Claude Code: version only shared project settings, rules, and scripts
+.claude/*
+!.claude/settings.json
+!.claude/rules/
+!.claude/rules/**
+!.claude/scripts/
+!.claude/scripts/**
+.claude/settings.local.json
+.claude/skills/
+.claude/worktrees/
 .codegraph/
 
 # Local development notes

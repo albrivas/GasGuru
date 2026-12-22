@@ -283,9 +283,9 @@ evento hay que registrarlo en ese `when` para evitar que caiga en `unknown`.
 | Filtro de distancia cambiado | `FILTER_NEARBY_CHANGED` | `nearby_km: String` |
 | Filtro de horario cambiado | `FILTER_SCHEDULE_CHANGED` | `schedule: String` |
 | Tab cambiado (Precio/Distancia) | `MAP_TAB_CHANGED` | `tab: String` |
-| Ruta iniciada | `ROUTE_STARTED` | `station_brand: String` |
+| Ruta iniciada | `ROUTE_STARTED` | `station_brand: String`, `avoid_tolls: Boolean` |
 | Ruta cancelada | `ROUTE_CANCELLED` | `station_brand: String` |
-| Búsqueda en esta zona | `SEARCH_THIS_AREA` | `station_count: Int`, `is_truncated: Boolean` (hay más gasolineras en la zona que el número elegido en el filtro de cercanas) |
+| Búsqueda en esta zona | `SEARCH_THIS_AREA` | `station_count: Int` |
 | Ubicación elegida en el mapa (pulsado largo) | `MAP_LOCATION_SELECTED` | — |
 
 ---
@@ -428,10 +428,10 @@ esperables y ocultaban los errores reales del backend.
 | `schedule` | `String` | Tipo de horario del filtro |
 | `tab` | `String` | Tab seleccionado |
 | `is_current_location` | `Boolean` | Si el destino es la ubicación actual |
+| `avoid_tolls` | `Boolean` | Si el usuario pidió evitar peajes al iniciar la ruta |
 | `query_length` | `Int` | Longitud de la consulta de búsqueda |
 | `result_count` | `Int` | Número de resultados de búsqueda |
 | `station_count` | `Int` | Gasolineras devueltas por «Buscar en esta zona» |
-| `is_truncated` | `Boolean` | Si el resultado de «Buscar en esta zona» se recortó al tope de gasolineras |
 | `notification_type` | `String` | Tipo de notificación push (ej. `price_alert`) |
 | `maps_app` | `String` | App de mapas abierta para navegar (`apple_maps` / `google_maps` / `waze` / `system_chooser`) |
 | `error_message` | `String` | Primera línea del mensaje de la excepción, con URLs sustituidas por `<url>` y truncada a 150 caracteres (`toAnalyticsErrorMessage()`) |

@@ -40,12 +40,9 @@ git worktree list
 
 ## El problema de `local.properties`
 
-`local.properties` está en `.gitignore` porque contiene rutas del SDK y claves de firma. Git no lo rastrea, por lo que el worktree **no lo hereda** automáticamente.
+`local.properties` está en `.gitignore` porque contiene rutas del SDK, API keys y claves de firma. Git no lo rastrea, por lo que el worktree **no lo hereda** automáticamente.
 
-Sin él, Gradle falla al configurar el módulo `app`:
-```
-localProperties.getProperty("keyAlias") must not be null
-```
+La configuración de Gradle y BuildKonfig es tolerante a la ausencia de `local.properties` (usa valores vacíos por defecto vía `Project.secret()` en `build-logic` para no romper compilaciones debug ni tests unitarios). Sin embargo, para ejecutar la app con API keys reales (Maps, Places, Supabase, OneSignal, Mixpanel) o firmar `prodRelease`, sigue siendo necesario enlazar `local.properties` (y `app/google-services.json` si no existe en el worktree).
 
 ### Solución: crear un symlink
 

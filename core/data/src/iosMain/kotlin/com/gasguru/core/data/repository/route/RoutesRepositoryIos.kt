@@ -14,18 +14,30 @@ import platform.CoreLocation.CLLocationCoordinate2D
 import platform.CoreLocation.CLLocationCoordinate2DMake
 import platform.MapKit.MKDirections
 import platform.MapKit.MKDirectionsRequest
+import platform.MapKit.MKDirectionsRoutePreferenceAny
+import platform.MapKit.MKDirectionsRoutePreferenceAvoid
 import platform.MapKit.MKMapItem
 import platform.MapKit.MKPlacemark
 import platform.MapKit.MKRoute
+import platform.MapKit.tollPreference
 
 class RoutesRepositoryIos(
     private val ioDispatcher: CoroutineDispatcher,
 ) : RoutesRepository {
 
-    override fun getRoute(origin: LatLng, destination: LatLng): Flow<Route?> = callbackFlow {
+    override fun getRoute(
+        origin: LatLng,
+        destination: LatLng,
+        avoidTolls: Boolean,
+    ): Flow<Route?> = callbackFlow {
         val request = MKDirectionsRequest()
         request.setSource(MKMapItem(placemark = MKPlacemark(coordinate = origin.toCLLocationCoordinate2D())))
         request.setDestination(MKMapItem(placemark = MKPlacemark(coordinate = destination.toCLLocationCoordinate2D())))
+        request.tollPreference = if (avoidTolls) {
+            MKDirectionsRoutePreferenceAvoid
+        } else {
+            MKDirectionsRoutePreferenceAny
+        }
 
         val directions = MKDirections(request = request)
         directions.calculateDirectionsWithCompletionHandler { response, _ ->

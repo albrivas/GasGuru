@@ -63,7 +63,7 @@ class StationMapLocationSelectionViewModelTest : StationMapViewModelTestBase() {
     }
 
     @Test
-    fun `GIVEN a pin on the map WHEN search this area is used THEN the pin is removed`() = runTest {
+    fun `GIVEN a pin on the map WHEN search this area is used THEN the pin moves to the area center`() = runTest {
         sut = createViewModel()
         sut.handleEvent(StationMapEvent.SelectMapLocation(location = pressedLocation))
         advanceUntilIdle()
@@ -72,7 +72,7 @@ class StationMapLocationSelectionViewModelTest : StationMapViewModelTestBase() {
         sut.handleEvent(StationMapEvent.SearchThisArea)
         advanceUntilIdle()
 
-        assertNull(sut.state.value.customPinLocation)
+        assertEquals(madridBounds.center, sut.state.value.customPinLocation)
     }
 
     @Test
@@ -106,7 +106,12 @@ class StationMapLocationSelectionViewModelTest : StationMapViewModelTestBase() {
         fakePlacesRepository.setLocationForId(placeId = "dest", location = LatLng(latitude = 40.2, longitude = -3.2))
         fakeLocationTracker.setLastKnownLocation(LatLng(latitude = 40.0, longitude = -3.0))
         sut.handleEvent(
-            StationMapEvent.StartRoute(originId = null, destinationId = "dest", destinationName = "Madrid"),
+            StationMapEvent.StartRoute(
+                originId = null,
+                destinationId = "dest",
+                destinationName = "Madrid",
+                avoidTolls = true
+            ),
         )
         advanceUntilIdle()
         assertNotNull(sut.state.value.route)

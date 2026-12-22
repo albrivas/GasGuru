@@ -1,5 +1,5 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec
-import java.util.Properties
+import com.gasguru.build_logic.convention.secret
 
 plugins {
     alias(libs.plugins.gasguru.kmp.library)
@@ -13,21 +13,13 @@ android {
     namespace = "com.gasguru.core.supabase"
 }
 
-val localProps = Properties().apply {
-    rootProject.file("local.properties").takeIf { it.exists() }
-        ?.inputStream()
-        ?.use { load(it) }
-}
-
 buildkonfig {
     packageName = "com.gasguru.core.supabase"
     objectName = "SupabaseSecrets"
 
     defaultConfigs {
-        val supabaseUrl = localProps.getProperty("supabaseUrl")
-            ?: System.getenv("SUPABASE_URL").orEmpty()
-        val supabaseKey = localProps.getProperty("supabaseKey")
-            ?: System.getenv("SUPABASE_KEY").orEmpty()
+        val supabaseUrl = secret("supabaseUrl", "SUPABASE_URL")
+        val supabaseKey = secret("supabaseKey", "SUPABASE_API_KEY", "SUPABASE_KEY")
 
         buildConfigField(FieldSpec.Type.STRING, "SUPABASE_URL", supabaseUrl)
         buildConfigField(FieldSpec.Type.STRING, "SUPABASE_KEY", supabaseKey)
