@@ -1,2 +1,2 @@
-- El panel del mapa ya no tapa los filtros
-- Corregido un error por el que las gasolineras dejaban de actualizarse tras la primera carga
+- Nueva opción para evitar peajes al planificar una ruta
+- «Buscar en esta zona» ahora coloca un marcador en el centro del mapa y muestra las gasolineras más cercanas a ese punto

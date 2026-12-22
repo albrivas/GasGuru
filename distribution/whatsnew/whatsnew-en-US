@@ -1,2 +1,2 @@
-- The map sheet no longer covers the filter chips
-- Fixed an issue where stations stopped refreshing after the first load
+- New option to avoid tolls when planning a route
+- "Search this area" now places a pin in the center of the map and shows the stations closest to it
