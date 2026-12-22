@@ -14,7 +14,15 @@ data class RequestRoute(
     @SerialName("languageCode")
     val languageCode: String,
     @SerialName("computeAlternativeRoutes")
-    val computeAlternativeRoutes: String
+    val computeAlternativeRoutes: String,
+    @SerialName("routeModifiers")
+    val routeModifiers: RequestRouteModifiers,
+)
+
+@Serializable
+data class RequestRouteModifiers(
+    @SerialName("avoidTolls")
+    val avoidTolls: Boolean,
 )
 
 @Serializable

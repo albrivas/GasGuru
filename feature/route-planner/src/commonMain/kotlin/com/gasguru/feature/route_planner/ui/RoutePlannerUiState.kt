@@ -5,6 +5,7 @@ data class RoutePlannerUiState(
     val endQuery: RouteQuery = RouteQuery(),
     val currentInput: InputField = InputField.START,
     val currentLocationInput: InputField? = InputField.START,
+    val avoidTolls: Boolean = true,
 )
 
 data class RouteQuery(

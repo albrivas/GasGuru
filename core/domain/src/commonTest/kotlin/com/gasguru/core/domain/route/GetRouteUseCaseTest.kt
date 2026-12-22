@@ -25,7 +25,7 @@ class GetRouteUseCaseTest {
 
     @Test
     fun emitsNullWhenNoRouteAvailable() = runTest {
-        sut(origin = origin, destination = destination).test {
+        sut(origin = origin, destination = destination, avoidTolls = true).test {
             assertNull(awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
@@ -33,12 +33,22 @@ class GetRouteUseCaseTest {
 
     @Test
     fun delegatesCorrectOriginAndDestination() = runTest {
-        sut(origin = origin, destination = destination).test {
+        sut(origin = origin, destination = destination, avoidTolls = true).test {
             awaitItem()
             cancelAndIgnoreRemainingEvents()
         }
 
         assertEquals(origin, fakeRoutesRepository.lastOrigin)
         assertEquals(destination, fakeRoutesRepository.lastDestination)
+    }
+
+    @Test
+    fun delegatesAvoidTollsPreference() = runTest {
+        sut(origin = origin, destination = destination, avoidTolls = false).test {
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        assertEquals(false, fakeRoutesRepository.lastAvoidTolls)
     }
 }

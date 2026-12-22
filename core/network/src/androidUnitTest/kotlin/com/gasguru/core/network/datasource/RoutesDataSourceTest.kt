@@ -7,14 +7,20 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @DisplayName("RoutesDataSourceImpl")
@@ -54,8 +60,10 @@ class RoutesDataSourceTest {
     private fun buildClient(
         responseBody: String,
         statusCode: HttpStatusCode = HttpStatusCode.OK,
+        onRequest: (HttpRequestData) -> Unit = {},
     ): HttpClient {
-        val mockEngine = MockEngine {
+        val mockEngine = MockEngine { requestData ->
+            onRequest(requestData)
             respond(
                 content = responseBody,
                 status = statusCode,
@@ -81,10 +89,52 @@ class RoutesDataSourceTest {
     fun `getRoute returns Right on success`() = runTest {
         val sut = RoutesDataSourceImpl(httpClient = buildClient(validRouteJson))
 
-        val result = sut.getRoute(origin = origin, destination = destination)
+        val result = sut.getRoute(origin = origin, destination = destination, avoidTolls = true)
 
         assertTrue(result is Either.Right)
         assertTrue(result.value.routes.isNotEmpty())
+    }
+
+    private suspend fun sentAvoidTolls(avoidTolls: Boolean): Boolean {
+        var capturedRequest: HttpRequestData? = null
+        val sut = RoutesDataSourceImpl(
+            httpClient = buildClient(
+                responseBody = validRouteJson,
+                onRequest = { requestData -> capturedRequest = requestData },
+            ),
+        )
+
+        sut.getRoute(origin = origin, destination = destination, avoidTolls = avoidTolls)
+
+        val requestBody = Json.parseToJsonElement(
+            (capturedRequest?.body as TextContent).text,
+        ).jsonObject
+        return requestBody.getValue("routeModifiers").jsonObject
+            .getValue("avoidTolls").jsonPrimitive.boolean
+    }
+
+    @Test
+    @DisplayName(
+        """
+        GIVEN avoid tolls is enabled
+        WHEN getRoute is called
+        THEN the request body asks the routes API to avoid tolls
+        """,
+    )
+    fun `getRoute requests routes avoiding tolls`() = runTest {
+        assertTrue(sentAvoidTolls(avoidTolls = true))
+    }
+
+    @Test
+    @DisplayName(
+        """
+        GIVEN avoid tolls is disabled
+        WHEN getRoute is called
+        THEN the request body allows tolls
+        """,
+    )
+    fun `getRoute requests routes allowing tolls`() = runTest {
+        assertFalse(sentAvoidTolls(avoidTolls = false))
     }
 
     @Test
@@ -103,7 +153,7 @@ class RoutesDataSourceTest {
             ),
         )
 
-        val result = sut.getRoute(origin = origin, destination = destination)
+        val result = sut.getRoute(origin = origin, destination = destination, avoidTolls = true)
 
         assertTrue(result is Either.Left)
     }

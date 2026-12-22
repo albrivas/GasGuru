@@ -269,6 +269,7 @@ internal fun StationMapScreen(
                     originId = routePlanner.originId,
                     destinationId = routePlanner.destinationId,
                     destinationName = routePlanner.destinationName,
+                    avoidTolls = routePlanner.avoidTolls,
                 )
             )
             onRoutePlanConsumed()
